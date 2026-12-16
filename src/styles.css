@@ -590,9 +590,39 @@ textarea.input {
   text-decoration-thickness: 3px;
   text-underline-offset: 3px;
 }
-.guest-btn {
-  margin-top: var(--s-5);
-  height: 58px;
+.guest-link {
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  min-height: 44px;
+}
+
+.guest-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+
+.guest-banner button {
+  flex: none;
+  min-height: 44px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.guest-lock {
+  text-align: center;
+}
+
+.guest-lock .btn {
+  margin-top: 8px;
+}
+
+.tile:disabled {
+  opacity: 0.4;
 }
 
 /* ───────── Today ───────── */

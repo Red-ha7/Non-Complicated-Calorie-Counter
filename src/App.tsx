@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Auth } from "./components/Auth";
+import { GuestBanner } from "./components/GuestLock";
 import { Ideas } from "./components/Ideas";
 import { Insights, prefetchInsights } from "./components/Insights";
 import { Library } from "./components/Library";
@@ -14,11 +15,11 @@ import type { Overlay, Tab } from "./types";
 function Shell() {
   const [tab, setTab] = useState<Tab>("today");
   const [overlay, setOverlay] = useState<Overlay>(null);
-  const { userId } = useStore();
+  const { userId, guest } = useStore();
 
   // Load the Insights numbers in the background so that tab opens instantly.
   useEffect(() => {
-    prefetchInsights(userId);
+    if (userId) prefetchInsights(userId);
   }, [userId]);
 
   // Each screen starts at the top, like a fresh page.
@@ -49,6 +50,7 @@ function Shell() {
         className="app"
         style={{ paddingBottom: overlay === "settings" || (tab === "today" && !overlay) ? 200 : undefined }}
       >
+        {guest && <GuestBanner />}
         {screen}
       </main>
       <TabBar active={overlay ? null : tab} onChange={goTab} />

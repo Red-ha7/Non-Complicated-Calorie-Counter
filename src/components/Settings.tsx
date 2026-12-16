@@ -37,6 +37,8 @@ export function Settings({ onBack }: { onBack: () => void }) {
   const target = toGain > 0 ? addDays(new Date(), Math.ceil((toGain / pace) * 7)) : null;
 
   const [saving, setSaving] = useState(false);
+  // Confirmed in the page: some browsers suppress window.confirm, which silently means "no".
+  const [confirmDelete, setConfirmDelete] = useState(false);
 
   const save = async () => {
     if (saving) return;
@@ -156,32 +158,40 @@ export function Settings({ onBack }: { onBack: () => void }) {
 
       {guest && (
         <p className="note" style={{ margin: 0, padding: 0, textAlign: "center" }}>
-          You&rsquo;re browsing as a guest. Leaving guest mode clears everything you&rsquo;ve added.
+          You&rsquo;re trying the app as a guest. Nothing is saved.
         </p>
       )}
 
       <button
         className="btn soft"
         style={{ height: 56 }}
-        onClick={() => {
-          if (!guest || window.confirm("Leave guest mode? Your guest data will be cleared.")) void signOut();
-        }}
+        onClick={() => void signOut()}
       >
-        <LogOut size={20} /> {guest ? "Leave guest mode" : "Sign out"}
+        <LogOut size={20} /> {guest ? "Sign up or sign in" : "Sign out"}
       </button>
 
-      {!guest && (
-        <button
-          className="danger"
-          onClick={() => {
-            if (window.confirm("Delete your account and all your data? This can't be undone.")) {
-              showToast("Deleting your account…");
-              void deleteAccount();
-            }
-          }}
-        >
+      {!guest && !confirmDelete && (
+        <button className="danger" onClick={() => setConfirmDelete(true)}>
           Delete account
         </button>
+      )}
+      {!guest && confirmDelete && (
+        <div role="alert">
+          <p>Delete your account and all your data? This can&rsquo;t be undone.</p>
+          <button
+            className="danger"
+            onClick={() => {
+              setConfirmDelete(false);
+              showToast("Deleting your account…");
+              void deleteAccount();
+            }}
+          >
+            Yes, delete everything
+          </button>
+          <button className="link" onClick={() => setConfirmDelete(false)}>
+            Keep my account
+          </button>
+        </div>
       )}
 
       <div className="save-bar">

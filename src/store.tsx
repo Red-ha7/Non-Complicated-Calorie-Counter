@@ -40,9 +40,11 @@ type Store = {
   /** Stable id of the signed-in user (null when signed out). Use it to key per-user caches. */
   userId: string | null;
   guest: boolean;
+  /** Days left in this browser's guest preview; 0 means it has ended. */
+  guestDaysLeft: number;
   signUp: (email: string, password: string) => Promise<AuthResult>;
   signIn: (email: string, password: string) => Promise<AuthResult>;
-  signInWithProvider: (provider: "google" | "apple") => Promise<AuthResult>;
+  signInWithProvider: (provider: "google") => Promise<AuthResult>;
   startGuest: () => Promise<AuthResult>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<boolean>;
@@ -79,6 +81,22 @@ const Ctx = createContext<Store | null>(null);
 
 const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
+// Guest preview: everything stays in memory. The only thing stored is when this browser first tried it.
+const GUEST_KEY = "nc3.guestStartedAt";
+const GUEST_DAYS = 3;
+const DAY_MS = 86_400_000;
+
+/** Whole days of preview left: 3 before first use, 0 once it has ended. */
+function guestDaysRemaining(): number {
+  try {
+    const started = Number(localStorage.getItem(GUEST_KEY));
+    if (!started) return GUEST_DAYS;
+    return Math.max(0, Math.ceil((started + GUEST_DAYS * DAY_MS - Date.now()) / DAY_MS));
+  } catch {
+    return GUEST_DAYS; // storage blocked: nothing to remember it by
+  }
+}
+
 /** Turns raw auth errors into something a person can act on. */
 function friendlyAuthError(message: string): string {
   const m = message.toLowerCase();
@@ -92,7 +110,6 @@ function friendlyAuthError(message: string): string {
   if (m.includes("provider is not enabled") || m.includes("unsupported provider")) {
     return "That sign-in method isn't turned on yet.";
   }
-  if (m.includes("anonymous")) return "Guest mode isn't turned on yet.";
   if (m.includes("fetch") || m.includes("network")) return "Couldn't reach the server. Check your connection.";
   return message;
 }
@@ -128,8 +145,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const userId = session?.user.id ?? null;
   userIdRef.current = userId;
-  const isGuest = !!session?.user.is_anonymous;
-  isGuestRef.current = isGuest;
+  const [guest, setGuest] = useState(false);
+  isGuestRef.current = guest;
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -159,6 +176,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // ───────── load everything for the signed-in user ─────────
   useEffect(() => {
     // A different (or no) user: drop everything the last one had.
+    setGuest(false);
     setProfileState(emptyProfile);
     setOnboarded(false);
     setSnacks([]);
@@ -182,24 +200,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           if (created.error) throw created.error;
           row = created.data;
         }
-        let profileRow = row as ProfileRow;
-
-        // Guests skip onboarding and start with placeholder details.
-        if (isGuestRef.current && !profileRow.onboarding_completed) {
-          const seeded = await supabase
-            .from("profiles")
-            .update(profileToRow(guestProfile, true))
-            .eq("id", userId)
-            .select("*")
-            .single();
-          if (seeded.error) throw seeded.error;
-          profileRow = seeded.data as ProfileRow;
-          const w = await supabase.from("weight_entries").insert({
-            weight_kg: guestProfile.weightKg,
-            recorded_on: dayKey(new Date()),
-          });
-          if (w.error) throw w.error;
-        }
+        const profileRow = row as ProfileRow;
 
         const [lib, wts, streakRes] = await Promise.all([
           supabase.from("saved_snacks").select("*").order("created_at", { ascending: false }),
@@ -238,7 +239,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return error ? { error: friendlyAuthError(error.message) } : {};
   }, []);
 
-  const signInWithProvider = useCallback(async (provider: "google" | "apple"): Promise<AuthResult> => {
+  const signInWithProvider = useCallback(async (provider: "google"): Promise<AuthResult> => {
     const { error } = await supabase.auth.signInWithOAuth({
       provider,
       options: { redirectTo: window.location.origin },
@@ -247,29 +248,60 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const startGuest = useCallback(async (): Promise<AuthResult> => {
-    const { error } = await supabase.auth.signInAnonymously();
-    return error ? { error: friendlyAuthError(error.message) } : {};
+    if (guestDaysRemaining() === 0) return { error: "Your 3-day preview has ended. Sign in to continue." };
+    try {
+      if (!localStorage.getItem(GUEST_KEY)) localStorage.setItem(GUEST_KEY, String(Date.now()));
+    } catch {
+      // storage blocked: the preview still works for this visit
+    }
+    const today = dayKey(new Date());
+    setProfileState(guestProfile);
+    setSnacks([]);
+    setLibrary([]);
+    setWeights([{ id: crypto.randomUUID(), date: today, kg: guestProfile.weightKg }]);
+    setStreak(0);
+    days.current = {};
+    setGuest(true);
+    return {};
   }, []);
 
-  const removeAccountOnServer = useCallback(async () => {
-    const { error } = await supabase.functions.invoke("delete-account");
-    return !error;
+  const endGuest = useCallback(() => {
+    setGuest(false);
+    setProfileState(emptyProfile);
+    setSnacks([]);
+    setLibrary([]);
+    setWeights([]);
+    setStreak(0);
   }, []);
+
+  // Send a guest back to sign-in once the preview runs out, even if the tab stays open.
+  useEffect(() => {
+    if (!guest) return;
+    const check = () => {
+      if (guestDaysRemaining() === 0) endGuest();
+    };
+    const timer = window.setInterval(check, 60_000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [guest, endGuest]);
 
   const deleteAccount = useCallback(async () => {
-    if (!(await removeAccountOnServer())) {
+    const { error } = await supabase.functions.invoke("delete-account");
+    if (error) {
       showToast("Couldn't delete your account. Try again.");
       return false;
     }
     await supabase.auth.signOut({ scope: "local" });
     return true;
-  }, [removeAccountOnServer, showToast]);
+  }, [showToast]);
 
   const signOut = useCallback(async () => {
-    // A guest has no login to come back to, so leaving guest mode removes it.
-    if (isGuestRef.current) await removeAccountOnServer();
+    if (isGuestRef.current) return endGuest();
     await supabase.auth.signOut({ scope: "local" });
-  }, [removeAccountOnServer]);
+  }, [endGuest]);
 
   // ───────── profile ─────────
   const completeOnboarding = useCallback(
@@ -295,6 +327,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async (p: Profile) => {
       const previous = profile;
       setProfileState(p);
+      if (isGuestRef.current) return true;
       const { error } = await supabase.from("profiles").update(profileToRow(p, true)).eq("id", userIdRef.current!);
       if (error) {
         setProfileState(previous);
@@ -355,6 +388,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // Optimistic: show it immediately, undo if the server says no.
       setSnacks((prev) => [...prev, { ...s, id, at: at.toISOString(), on }]);
       showToast(`Logged ${s.name} · ${s.calories} cal`);
+      if (isGuestRef.current) {
+        pending.current.delete(id);
+        return;
+      }
       supabase
         .from("snack_logs")
         .insert({
@@ -387,6 +424,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const removed = snacksRef.current.find((s) => s.id === id);
       if (!removed) return;
       setSnacks((prev) => prev.filter((s) => s.id !== id));
+      if (isGuestRef.current) return;
       supabase
         .from("snack_logs")
         .delete()
@@ -411,6 +449,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (s.id) {
         const previous = libraryRef.current;
         setLibrary((prev) => prev.map((x) => (x.id === s.id ? { ...x, ...s, id: x.id } : x)));
+        if (isGuestRef.current) return;
         supabase
           .from("saved_snacks")
           .update(fields)
@@ -425,6 +464,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       const id = crypto.randomUUID();
       setLibrary((prev) => [{ id, name: s.name, calories: s.calories, protein: s.protein, carbs: s.carbs, fat: s.fat }, ...prev]);
+      if (isGuestRef.current) return;
       supabase
         .from("saved_snacks")
         .insert({ id, ...fields })
@@ -442,6 +482,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (id: string) => {
       const previous = libraryRef.current;
       setLibrary((prev) => prev.filter((x) => x.id !== id));
+      if (isGuestRef.current) return;
       supabase
         .from("saved_snacks")
         .delete()
@@ -463,6 +504,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       if (existing) {
         const previous = weightsRef.current;
         setWeights((prev) => prev.map((w) => (w.id === existing.id ? { ...w, kg } : w)));
+        if (isGuestRef.current) return;
         supabase
           .from("weight_entries")
           .update({ weight_kg: kg })
@@ -477,6 +519,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       const id = crypto.randomUUID();
       setWeights((prev) => [...prev, { id, date, kg }].sort((a, b) => a.date.localeCompare(b.date)));
+      if (isGuestRef.current) return;
       supabase
         .from("weight_entries")
         .insert({ id, weight_kg: kg, recorded_on: date })
@@ -494,6 +537,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (id: string) => {
       const previous = weightsRef.current;
       setWeights((prev) => prev.filter((w) => w.id !== id));
+      if (isGuestRef.current) return;
       supabase
         .from("weight_entries")
         .delete()
@@ -512,11 +556,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     loading: !authReady || (!!userId && !bootstrapped && !loadError),
     loadError,
     retry: () => setAttempt((a) => a + 1),
-    signedIn: !!session,
-    onboarded,
+    signedIn: !!session || guest,
+    onboarded: onboarded || guest,
     email: session?.user.email ?? null,
     userId,
-    guest: isGuest,
+    guest,
+    guestDaysLeft: guestDaysRemaining(),
     signUp,
     signIn,
     signInWithProvider,

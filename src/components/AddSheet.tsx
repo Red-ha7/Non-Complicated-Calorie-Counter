@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { Field, Sheet } from "./ui";
 import { Scanner } from "./Scanner";
+import { GuestLock } from "./GuestLock";
 import { SnackForm, type SnackDraft } from "./SnackForm";
 import { ideas } from "../data";
 import { useStore } from "../store";
@@ -30,7 +31,7 @@ export function AddSheet({
   remaining: number;
   onClose: () => void;
 }) {
-  const { logSnack, saveLibrarySnack, library, showToast } = useStore();
+  const { logSnack, saveLibrarySnack, library, showToast, guest } = useStore();
   const [step, setStep] = useState<Step>("home");
   const [text, setText] = useState("");
   const [photo, setPhoto] = useState<string | null>(null);
@@ -136,7 +137,7 @@ export function AddSheet({
   // Search the food database as the person types (debounced).
   useEffect(() => {
     const term = query.trim();
-    if (step !== "search" || term.length < 2) {
+    if (guest || step !== "search" || term.length < 2) {
       setFoods([]);
       return;
     }
@@ -152,7 +153,7 @@ export function AddSheet({
       cancelled = true;
       window.clearTimeout(t);
     };
-  }, [query, step]);
+  }, [query, step, guest]);
 
   const chooseFood = (f: FoodRow) => {
     setPicked(f);
@@ -184,6 +185,9 @@ export function AddSheet({
 
       {step === "home" && (
         <>
+          {guest ? (
+            <GuestLock what="the AI estimate and barcode scan" />
+          ) : (
           <div className="card pad" style={{ padding: 16, borderRadius: 30 }}>
             <div className="snap-head">
               <div className="ico">
@@ -237,6 +241,7 @@ export function AddSheet({
               <Sparkles size={20} /> {estimating ? "Estimating…" : "Estimate with AI"}
             </button>
           </div>
+          )}
 
           <hr className="hr" />
 
@@ -264,6 +269,7 @@ export function AddSheet({
             </button>
             <button
               className="tile"
+              disabled={guest}
               onClick={() => setStep("barcode")}
             >
               <ScanBarcode size={26} strokeWidth={1.6} />
@@ -367,7 +373,9 @@ export function AddSheet({
             ))}
           </div>
 
-          {query.trim().length >= 2 && (
+          {guest && <GuestLock what="the food database" />}
+
+          {!guest && query.trim().length >= 2 && (
             <>
               <p className="label" style={{ margin: "20px 0 8px" }}>
                 Food database {foodsBusy ? "· searching…" : ""}

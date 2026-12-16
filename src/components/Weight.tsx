@@ -49,6 +49,8 @@ export function Weight() {
   const today = dayKey(new Date());
   const [date, setDate] = useState(today);
   const [kg, setKg] = useState("");
+  // First tap arms the delete button, second tap deletes. No browser popup, which some browsers suppress.
+  const [armed, setArmed] = useState<string | null>(null);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -196,12 +198,15 @@ export function Weight() {
                   <button
                     type="button"
                     className="mini-btn"
-                    aria-label={`Delete weigh-in of ${one(w.kg)} kg`}
+                    aria-label={`${armed === w.id ? "Confirm delete" : "Delete"} weigh-in of ${one(w.kg)} kg`}
+                    style={armed === w.id ? { width: "auto", padding: "0 12px", color: "var(--negative)" } : undefined}
                     onClick={() => {
-                      if (window.confirm(`Delete the ${one(w.kg)} kg weigh-in?`)) removeWeight(w.id);
+                      if (armed === w.id) removeWeight(w.id);
+                      else setArmed(w.id);
                     }}
+                    onBlur={() => setArmed(null)}
                   >
-                    <X size={16} />
+                    {armed === w.id ? "Delete?" : <X size={16} />}
                   </button>
                 </div>
               </div>

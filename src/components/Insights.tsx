@@ -4,6 +4,7 @@ import { useStore } from "../store";
 import { KCAL_PER_KG } from "../data";
 import { fetchInsights, type Insights as InsightsData } from "../lib/api";
 import { ChartArt } from "./Art";
+import { GuestLock } from "./GuestLock";
 import { dayKey, fmtWeekdayShort, fromKey } from "../lib/dates";
 
 const RANGES = [7, 30, 90] as const;
@@ -22,6 +23,11 @@ export function prefetchInsights(userId: string | null) {
 }
 
 export function Insights() {
+  const { guest } = useStore();
+  return guest ? <GuestLock what="Insights" /> : <InsightsView />;
+}
+
+function InsightsView() {
   const { profile, dataVersion, showToast, userId } = useStore();
   const [range, setRange] = useState<(typeof RANGES)[number]>(7);
   const [data, setData] = useState<InsightsData | null>(() => cache.get(keyOf(userId, 7)) ?? null);

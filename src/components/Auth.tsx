@@ -1,15 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Field } from "./ui";
+import { GoogleSignIn } from "./GoogleSignIn";
 import { useStore } from "../store";
-
-function AppleMark() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-      <path d="M16.37 12.6c-.02-2.2 1.8-3.26 1.88-3.31-1.02-1.5-2.61-1.7-3.18-1.72-1.35-.14-2.64.8-3.32.8-.69 0-1.74-.78-2.86-.76-1.47.02-2.83.86-3.59 2.17-1.53 2.65-.39 6.58 1.1 8.73.73 1.05 1.6 2.23 2.74 2.19 1.1-.04 1.52-.71 2.85-.71 1.33 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.13.84-1.22 1.18-2.4 1.2-2.46-.03-.01-2.3-.88-2.33-3.49ZM14.2 6.1c.6-.73 1-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.65-1.05 1.68-.92 2.67.97.07 1.96-.49 2.56-1.22Z" />
-    </svg>
-  );
-}
 
 function GoogleMark() {
   return (
@@ -23,7 +16,7 @@ function GoogleMark() {
 }
 
 export function Auth() {
-  const { signUp, signIn, signInWithProvider, startGuest, showToast } = useStore();
+  const { signUp, signIn, signInWithProvider, startGuest, guestDaysLeft, showToast } = useStore();
   const [mode, setMode] = useState<"signup" | "signin">("signup");
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
@@ -58,7 +51,7 @@ export function Auth() {
     // On success the session arrives and the app moves on by itself.
   };
 
-  const social = async (provider: "google" | "apple") => {
+  const social = async (provider: "google") => {
     if (busy) return;
     setBusy(true);
     const result = await signInWithProvider(provider);
@@ -91,12 +84,14 @@ export function Auth() {
 
         <form className="stack gap-20" onSubmit={submit} noValidate>
           <div className="stack" style={{ gap: 14 }}>
-            <button type="button" className="btn dark" style={{ height: 64 }} disabled={busy} onClick={() => social("apple")}>
-              <AppleMark /> Continue with Apple
-            </button>
-            <button type="button" className="btn outline" style={{ height: 64 }} disabled={busy} onClick={() => social("google")}>
-              <GoogleMark /> Continue with Google
-            </button>
+            <GoogleSignIn
+              onError={showToast}
+              fallback={
+                <button type="button" className="btn outline" style={{ height: 64 }} disabled={busy} onClick={() => social("google")}>
+                  <GoogleMark /> Continue with Google
+                </button>
+              }
+            />
           </div>
 
           <div className="divider">OR</div>
@@ -171,12 +166,17 @@ export function Auth() {
         </form>
       </div>
 
-      <button type="button" className="btn outline guest-btn" disabled={busy} onClick={guest}>
-        Continue as guest
-      </button>
-      <p className="note">
-        Guests start with placeholder details you can change in Settings.
-      </p>
+      {guestDaysLeft > 0 ? (
+        <p className="note">
+          Just looking?{" "}
+          <button type="button" className="guest-link" disabled={busy} onClick={guest}>
+            {guestDaysLeft === 3 ? "Try it for 3 days" : `Keep trying (${guestDaysLeft} ${guestDaysLeft === 1 ? "day" : "days"} left)`}
+          </button>
+          . Nothing is saved.
+        </p>
+      ) : (
+        <p className="note">Your 3-day preview has ended. Sign in with Google or email to continue.</p>
+      )}
     </main>
   );
 }
