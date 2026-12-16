@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Field } from "./ui";
 import { GoogleSignIn } from "./GoogleSignIn";
+import { LogoLockup } from "./Logo";
 import { useStore } from "../store";
 
 function GoogleMark() {
@@ -69,9 +70,7 @@ export function Auth() {
 
   return (
     <main className="auth fade-in">
-      <p className="brand">
-        NC<sup>3</sup>
-      </p>
+      <LogoLockup className="brand-lockup" />
       <h1 className="h1">Non-Complicated.</h1>
 
       <div className="card">

@@ -4,6 +4,7 @@ import { GuestBanner } from "./components/GuestLock";
 import { Ideas } from "./components/Ideas";
 import { Insights, prefetchInsights } from "./components/Insights";
 import { Library } from "./components/Library";
+import { LogoSymbol } from "./components/Logo";
 import { Settings } from "./components/Settings";
 import { Today } from "./components/Today";
 import { TabBar, Toast } from "./components/ui";
@@ -80,9 +81,7 @@ function Gate() {
   if (loading) {
     return (
       <main className="auth" aria-busy="true" aria-label="Loading">
-        <p className="brand">
-          NC<sup>3</sup>
-        </p>
+        <LogoSymbol className="brand-symbol" />
       </main>
     );
   }

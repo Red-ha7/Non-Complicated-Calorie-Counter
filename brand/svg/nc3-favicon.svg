@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>NC³</title>
+  <rect width="256" height="256" rx="56" fill="#17402F"/>
+  <g transform="translate(128 128) scale(0.74) translate(-128 -128)">
+    <path d="M222.54 188.39A108 108 0 1 1 222.54 67.61L192.69 87.74A72 72 0 1 0 192.69 168.26Z" fill="#FBF5EA"/>
+    <path d="M163.78 167.4A50 50 0 1 1 163.78 88.6L144.08 113.82A18 18 0 1 0 144.08 142.18Z" fill="#EE7446"/>
+  </g>
+</svg>

@@ -35,6 +35,10 @@
 
   --grain-700: #7a5200;
 
+  /* Brand (see brand/README.md): the logo's plates and its Paprika "extra". */
+  --brand-plate: #17402f;
+  --brand-extra: #d9542a;
+
   /* ───────── Semantic roles (what components use) ───────── */
   --bg: var(--oat-100);
   --surface: var(--oat-50);
@@ -510,25 +514,17 @@ textarea.input {
   padding: calc(env(safe-area-inset-top) + 72px) var(--s-6) var(--s-10);
   text-align: center;
 }
-.auth .brand {
-  display: inline-block;
-  font-family: var(--font-display);
-  font-size: var(--fs-lg);
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  color: var(--on-accent);
-  background: var(--accent);
-  border: var(--bw) solid var(--accent-edge);
-  box-shadow: var(--lift);
-  padding: 4px 14px 4px 16px;
-  border-radius: var(--r-md);
+.auth .brand-lockup {
+  display: block;
+  height: 44px;
+  width: auto;
+  margin: 0 auto;
 }
-.auth .brand sup {
-  font-size: 0.6em;
-  letter-spacing: 0;
-  margin-left: 2px;
-}
-.auth[aria-busy="true"] .brand {
+.auth .brand-symbol {
+  display: block;
+  width: 72px;
+  height: 72px;
+  margin: 18vh auto 0;
   animation: breathe 1.6s var(--ease) infinite;
 }
 .auth .h1 {
@@ -634,6 +630,16 @@ textarea.input {
 }
 .greet > div:first-child {
   min-width: 0;
+}
+.brand-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.brand-mini {
+  width: 18px;
+  height: 18px;
+  flex: none;
 }
 .greet .h1 {
   font-size: clamp(1.5rem, 7.6vw, 2rem);

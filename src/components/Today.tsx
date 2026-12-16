@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { AddSheet } from "./AddSheet";
 import { BowlArt } from "./Art";
+import { LogoSymbol } from "./Logo";
 import { useStore } from "../store";
 import {
   addDays,
@@ -105,7 +106,9 @@ export function Today({
     <div className="stack today fade-in">
       <header className="greet">
         <div>
-          <p className="eyebrow">The daily ritual</p>
+          <p className="eyebrow brand-eyebrow">
+            <LogoSymbol className="brand-mini" title="" /> The daily ritual
+          </p>
           <h1 className="h1" style={{ marginTop: 8 }}>
             Nourish, {profile.name}.
           </h1>
