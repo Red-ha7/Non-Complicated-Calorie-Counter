@@ -97,13 +97,15 @@ function guestDaysRemaining(): number {
   }
 }
 
+const ALREADY_REGISTERED = "That email already has an account. Sign in, or use Continue with Google if you signed up that way.";
+
 /** Turns raw auth errors into something a person can act on. */
 function friendlyAuthError(message: string): string {
   const m = message.toLowerCase();
   if (m.includes("invalid login")) return "Wrong email or password.";
   if (m.includes("email not confirmed")) return "Confirm your email first. Check your inbox.";
   if (m.includes("already registered") || m.includes("already been registered")) {
-    return "That email already has an account. Sign in instead.";
+    return ALREADY_REGISTERED;
   }
   if (m.includes("password") && m.includes("characters")) return "Use at least 8 characters for your password.";
   if (m.includes("rate limit") || m.includes("too many")) return "Too many attempts. Wait a minute and try again.";
@@ -231,6 +233,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const signUp = useCallback(async (email: string, password: string): Promise<AuthResult> => {
     const { data, error } = await supabase.auth.signUp({ email, password });
     if (error) return { error: friendlyAuthError(error.message) };
+    // Supabase hides whether an email is taken: a repeat sign-up "succeeds" with no identities and sends nothing.
+    if (data.user && data.user.identities?.length === 0) return { error: ALREADY_REGISTERED };
     return data.session ? {} : { needsConfirmation: true };
   }, []);
 
