@@ -1,3 +1,4 @@
+import { FitsToday } from "./FitsToday";
 import { useMemo, useState } from "react";
 import {
   BookOpen,
@@ -257,6 +258,8 @@ export function Ideas() {
           community. Ranked by popularity, ease, taste and calorie density. Tap one for the full recipe.
         </p>
       </header>
+
+      <FitsToday />
 
       <div className="stat-grid">
         <div className="stat-tile">

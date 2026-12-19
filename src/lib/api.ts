@@ -1,5 +1,7 @@
 import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import { rowToSnack, type SnackRow } from "./db";
+import type { Snack } from "../types";
 
 export type Estimate = {
   name: string;
@@ -41,6 +43,22 @@ export async function prepareImage(file: File, maxSide = 1024): Promise<{ media_
   bitmap.close();
   const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
   return { media_type: "image/jpeg", data: dataUrl.slice(dataUrl.indexOf(",") + 1) };
+}
+
+/**
+ * The person's recent log (newest first), used to rank "usual snacks". Row-level security limits it to
+ * their own rows; capped so it stays one small request.
+ */
+export async function fetchRecentLogs(days = 120, limit = 600): Promise<Snack[]> {
+  const since = new Date(Date.now() - days * 86_400_000).toISOString();
+  const { data, error } = await supabase
+    .from("snack_logs")
+    .select("*")
+    .gte("logged_at", since)
+    .order("logged_at", { ascending: false })
+    .limit(limit);
+  if (error) throw new Error(error.message);
+  return (data as SnackRow[]).map(rowToSnack);
 }
 
 export type Insights = {
@@ -94,4 +112,21 @@ export async function searchFoods(q: string, limit = 15): Promise<FoodRow[]> {
   const { data, error } = await supabase.rpc("search_foods", { q, lim: limit });
   if (error) throw new Error(error.message);
   return (data ?? []) as FoodRow[];
+}
+
+export type ProductHit = {
+  key: string;
+  name: string;
+  brand: string;
+  calories: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+  /** "per serving (30 g)" or "per 100 g" */
+  basis: string;
+};
+
+/** Packaged products by name or brand, from Open Food Facts (free, via an Edge Function). */
+export async function searchProducts(q: string): Promise<ProductHit[]> {
+  return (await call<{ items: ProductHit[] }>("search-products", { q })).items ?? [];
 }

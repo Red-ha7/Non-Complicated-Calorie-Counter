@@ -1,14 +1,12 @@
 // Looks up a packaged snack by barcode using Open Food Facts (free, no API key).
-import { allowed, getUser, json, preflight } from "./common.ts";
+import { allowed, allowedGlobal, getUser, json, serve } from "./common.ts";
 
 const num = (v: unknown) => {
   const n = Number(v);
   return Number.isFinite(n) && n >= 0 ? n : null;
 };
 
-Deno.serve(async (req) => {
-  const pre = preflight(req);
-  if (pre) return pre;
+serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const user = await getUser(req);
@@ -17,6 +15,10 @@ Deno.serve(async (req) => {
   // 60 lookups per user per hour.
   if (!(await allowed(user.id, "barcode-lookup", 60, 3600))) {
     return json({ error: "Too many lookups. Try again in a bit." }, 429, { "Retry-After": "300" });
+  }
+
+  if (!(await allowedGlobal("barcode-lookup", 5000, 86400))) {
+    return json({ error: "Busy right now. Try again later." }, 503, { "Retry-After": "3600" });
   }
 
   let barcode = "";

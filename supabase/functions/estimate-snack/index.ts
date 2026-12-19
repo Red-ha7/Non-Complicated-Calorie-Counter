@@ -4,7 +4,7 @@
 //   GEMINI_API_KEY    -> Google Gemini (has a free tier, so this is the default)
 //   ANTHROPIC_API_KEY -> Claude
 // Set ESTIMATE_PROVIDER to "gemini" or "claude" to force one when both keys exist.
-import { adminClient, allowed, getUser, json, preflight } from "./common.ts";
+import { adminClient, allowed, allowedGlobal, getUser, json, serve } from "./common.ts";
 
 const GEMINI_MODEL = Deno.env.get("GEMINI_MODEL") ?? "gemini-flash-lite-latest";
 const CLAUDE_MODEL = Deno.env.get("ESTIMATE_MODEL") ?? "claude-haiku-5-5";
@@ -190,9 +190,7 @@ async function groundItem(item: Record<string, unknown>): Promise<Grounded | nul
   }
 }
 
-Deno.serve(async (req) => {
-  const pre = preflight(req);
-  if (pre) return pre;
+serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const user = await getUser(req);
@@ -201,6 +199,11 @@ Deno.serve(async (req) => {
   // 20 estimates per user per hour.
   if (!(await allowed(user.id, "estimate-snack", 20, 3600))) {
     return json({ error: "Too many estimates. Try again in a bit." }, 429, { "Retry-After": "300" });
+  }
+
+  // 1,000 estimates a day across everyone, kept under Gemini's free daily quota.
+  if (!(await allowedGlobal("estimate-snack", 1000, 86400))) {
+    return json({ error: "AI estimates are busy today. Try again tomorrow." }, 503, { "Retry-After": "3600" });
   }
 
   let body: { description?: unknown; image?: { media_type?: unknown; data?: unknown } };

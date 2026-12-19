@@ -224,7 +224,6 @@ export function Today({
       {adding && (
         <AddSheet
           day={day}
-          remaining={profile.savedGoal - totals.cal}
           onClose={() => setAdding(false)}
         />
       )}

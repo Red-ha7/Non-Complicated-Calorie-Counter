@@ -56,3 +56,13 @@ node scripts/build-foods-from-usda.mjs <sr_legacy_dir> <foundation_dir> out/usda
 node scripts/build-foods-regional.mjs out/regional
 for f in out/usda/*.sql out/regional/*.sql; do supabase db query --linked --file "$f"; done
 ```
+
+## Security hardening (Dec 2026)
+- `20261219120000_security_hardening.sql`: signed-in users lose table-wide wipe rights; `check_global_limit` gives every
+  Edge Function a daily cap shared by all users (estimate-snack 1,000, barcode-lookup 5,000, search-products 8,000);
+  per-user row caps (200 snacks per day, 500 saved snacks, 3,000 weigh-ins).
+- Edge Functions answer CORS only for `https://nc3snacks.vercel.app` and localhost (`serve()` in `common.ts`).
+- `vercel.json` sets the Content-Security-Policy and other browser headers. If you add a new outside host (fonts, analytics,
+  images), add it to the policy there or the browser will block it.
+- Auth settings changed in the dashboard: minimum password length 8, secure password change on. Still to do (needs you):
+  confirm-email with real SMTP, a CAPTCHA, and leaked-password protection (Supabase Pro plan only).

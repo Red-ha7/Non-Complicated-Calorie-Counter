@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BarcodeDetector } from "barcode-detector/ponyfill";
 import { CameraOff } from "lucide-react";
+import "../lib/scannerWasm";
 
 type Props = {
   /** Called once with the digits of the first valid product barcode seen. */

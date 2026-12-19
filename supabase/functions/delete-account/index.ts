@@ -1,10 +1,8 @@
 // Deletes the signed-in user's account. Needs the service role, so it can't run in the browser.
 // All of the user's rows go with them (every table uses ON DELETE CASCADE).
-import { adminClient, getUser, json, preflight } from "./common.ts";
+import { adminClient, getUser, json, serve } from "./common.ts";
 
-Deno.serve(async (req) => {
-  const pre = preflight(req);
-  if (pre) return pre;
+serve(async (req) => {
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
 
   const user = await getUser(req);

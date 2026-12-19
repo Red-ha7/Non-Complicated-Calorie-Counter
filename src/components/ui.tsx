@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   ChartColumn,
   House,
@@ -47,15 +47,29 @@ export function Sheet({
   eyebrow,
   title,
   onClose,
+  floating = false,
   children,
 }: {
   eyebrow: string;
   title: string;
   onClose: () => void;
+  /** A card that floats above the bottom edge and glides up, instead of one attached to the bottom. */
+  floating?: boolean;
   children: ReactNode;
 }) {
+  const [leaving, setLeaving] = useState(false);
+
+  // Floating sheets glide back down before they unmount.
+  const close = useCallback(() => {
+    if (!floating) return onClose();
+    setLeaving((was) => {
+      if (!was) window.setTimeout(onClose, 260);
+      return true;
+    });
+  }, [floating, onClose]);
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     document.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -63,13 +77,18 @@ export function Sheet({
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = prev;
     };
-  }, [onClose]);
+  }, [close]);
 
   return (
     <>
-      <div className="backdrop" onClick={onClose} />
-      <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
-        <div className="grab" />
+      <div className={`backdrop${leaving ? " leaving" : ""}`} onClick={close} />
+      <div
+        className={`sheet${floating ? " floating" : ""}${leaving ? " leaving" : ""}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+      >
+        {!floating && <div className="grab" />}
         <div className="sheet-head">
           <div>
             <p className="eyebrow" style={{ letterSpacing: "0.3em" }}>
@@ -77,7 +96,7 @@ export function Sheet({
             </p>
             <h1 className="h1">{title}</h1>
           </div>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
+          <button className="icon-btn" onClick={close} aria-label="Close">
             <X size={22} />
           </button>
         </div>

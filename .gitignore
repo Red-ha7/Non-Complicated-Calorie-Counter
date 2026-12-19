@@ -8,3 +8,7 @@ refrence/
 *.backup.*
 nc3-expo-qr.png
 .claude/
+
+# Supabase CLI local state (project ids etc.)
+supabase/.temp/
+tsconfig.tsbuildinfo
