@@ -8,6 +8,8 @@ type Props = {
   onDetect: (code: string) => void;
   /** Pauses scanning (e.g. while a lookup is running). */
   paused?: boolean;
+  /** A code that just failed, so the camera doesn't read it again straight away. */
+  skip?: string;
 };
 
 const FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e"] as const;
@@ -24,11 +26,13 @@ function explain(e: unknown): string {
 }
 
 /** Live camera barcode reader. Always switches the camera off when it unmounts. */
-export function Scanner({ onDetect, paused = false }: Props) {
+export function Scanner({ onDetect, paused = false, skip = "" }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const done = useRef(false);
   const pausedRef = useRef(paused);
   const onDetectRef = useRef(onDetect);
+  const skipRef = useRef(skip);
+  skipRef.current = skip;
   const [error, setError] = useState("");
   const [ready, setReady] = useState(false);
   pausedRef.current = paused;
@@ -60,7 +64,7 @@ export function Scanner({ onDetect, paused = false }: Props) {
           if (done.current || pausedRef.current || el.readyState < 2) return;
           try {
             const hits = await detector.detect(el);
-            const code = hits.map((h) => h.rawValue).find((v) => /^\d{8,14}$/.test(v));
+            const code = hits.map((h) => h.rawValue).find((v) => /^\d{8,14}$/.test(v) && v !== skipRef.current);
             if (code && !done.current) {
               done.current = true;
               navigator.vibrate?.(60);

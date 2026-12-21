@@ -195,12 +195,15 @@ export function AddSheet({
     }
   };
 
+  const failedCode = useRef("");
+
   const lookUp = async (code: string = barcode) => {
     setEstimating(true);
     try {
       prefill(await lookupBarcode(code), "barcode");
     } catch (e) {
       showToast(reason(e));
+      failedCode.current = code;
       setScanKey((k) => k + 1); // restart the scanner so another code can be tried
     } finally {
       setEstimating(false);
@@ -590,6 +593,7 @@ export function AddSheet({
         >
           <Scanner
             key={scanKey}
+            skip={failedCode.current}
             paused={estimating}
             onDetect={(code) => {
               setBarcode(code);

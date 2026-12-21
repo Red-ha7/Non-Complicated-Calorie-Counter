@@ -35,7 +35,8 @@ serve(async (req) => {
       `https://world.openfoodfacts.org/api/v2/product/${barcode}.json?fields=product_name,brands,nutriments,serving_size`,
       { headers: { "User-Agent": "NC3-SnackTracker/1.0 (edge-function)" }, signal: AbortSignal.timeout(8000) },
     );
-    if (!res.ok) return json({ error: "Barcode lookup is unavailable right now." }, 502);
+    // Open Food Facts answers 404 for a product it doesn't have; that isn't an outage.
+    if (!res.ok && res.status !== 404) return json({ error: "Barcode lookup is unavailable right now." }, 502);
     const data = await res.json();
     const p = data?.product;
     if (data?.status !== 1 || !p) return json({ error: "We couldn't find that barcode. Add it manually." }, 404);
