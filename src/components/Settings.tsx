@@ -159,7 +159,7 @@ export function Settings({ onBack }: { onBack: () => void }) {
       <p className="note" style={{ margin: 0, padding: 0, textAlign: "center" }}>
         Privacy: your snacks and profile are stored in your account and visible only to you. AI estimates send the
         text or photo you give them to Google&rsquo;s Gemini AI (free-tier data may be used by Google to improve its
-        products), and product searches go to Open Food Facts. Nothing is sold or used for ads.
+        products), and product searches go to Open Food Facts. Vercel Analytics counts visits without cookies. Nothing is sold or used for ads.
       </p>
 
       {guest && (
