@@ -5,11 +5,13 @@ import { useStore } from "../store";
 import { dayKey } from "../lib/dates";
 import { norm, scaleBy } from "../lib/history";
 import { recentSuggestions, rememberSuggestions, suggestSnacks } from "../lib/suggest";
+import { count, t, useLang } from "../i18n";
 
 /** Three snacks that fit what is left of today's goal, each with a one-tap Add. Lives on the Ideas tab. */
 export function FitsToday() {
   const { snacks, profile, logSnack } = useStore();
   const [round, setRound] = useState(0);
+  const lang = useLang();
   const today = new Date();
   const key = dayKey(today);
 
@@ -21,27 +23,27 @@ export function FitsToday() {
   );
   const picks = useMemo(
     () => suggestSnacks(remaining, recentSuggestions(), loggedToday, round),
-    [remaining, loggedToday, round],
+    [remaining, loggedToday, round, lang],
   );
   useEffect(() => rememberSuggestions(picks.map((p) => p.key)), [picks]);
 
   if (!picks.length) return null;
   return (
-    <section aria-label="Fits your day" className="fits-today">
+    <section aria-label={t("Fits your day")} className="fits-today">
       <div className="sec-head">
         <h2 className="quiet">
           <Lightbulb size={16} />
-          {remaining > 0 ? `Fits your day · ${remaining} cal left` : "Goal reached · lightest ideas"}
+          {remaining > 0 ? t("Fits your day · {cal} left", { cal: count("cal", remaining) }) : t("Goal reached · lightest ideas")}
         </h2>
         <button type="button" className="link" onClick={() => setRound((r) => r + 1)}>
-          <Shuffle size={14} /> Shuffle
+          <Shuffle size={14} /> {t("Shuffle")}
         </button>
       </div>
       <div className="qa-list">
         {picks.map((p) => (
           <QuickRow
             key={p.key}
-            item={{ ...p, meta: `P ${p.protein}g · C ${p.carbs}g · F ${p.fat}g` }}
+            item={{ ...p, meta: t("P {p}g · C {c}g · F {f}g", { p: p.protein, c: p.carbs, f: p.fat }) }}
             already={loggedToday.has(norm(p.name))}
             onAdd={(m) =>
               logSnack(

@@ -1,15 +1,16 @@
 import { Lock } from "lucide-react";
 import { useStore } from "../store";
+import { count, t } from "../i18n";
 
 /** Shown in place of a feature that needs an account. Leaving guest mode lands on the sign-in screen. */
-export function GuestLock({ what }: { what: string }) {
+export function GuestLock({ what }: { what: "search" | "insights" }) {
   const { signOut } = useStore();
   return (
     <div className="card pad guest-lock">
       <Lock size={22} />
-      <p>Sign in to use {what}.</p>
+      <p>{what === "insights" ? t("Sign in to use Insights.") : t("Sign in to use food and brand search and AI estimates.")}</p>
       <button type="button" className="btn primary" onClick={() => void signOut()}>
-        Sign in
+        {t("Sign in")}
       </button>
     </div>
   );
@@ -20,10 +21,10 @@ export function GuestBanner() {
   return (
     <div className="guest-banner" role="status">
       <span>
-        Guest preview · {guestDaysLeft} {guestDaysLeft === 1 ? "day" : "days"} left. Nothing is saved.
+        {t("Guest preview · {days} left. Nothing is saved.", { days: count("day", guestDaysLeft) })}
       </span>
       <button type="button" onClick={() => void signOut()}>
-        Sign up
+        {t("Sign up")}
       </button>
     </div>
   );

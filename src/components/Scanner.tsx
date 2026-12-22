@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { BarcodeDetector } from "barcode-detector/ponyfill";
 import { CameraOff } from "lucide-react";
 import "../lib/scannerWasm";
+import { t, type TKey } from "../i18n";
 
 type Props = {
   /** Called once with the digits of the first valid product barcode seen. */
@@ -14,7 +15,7 @@ type Props = {
 
 const FORMATS = ["ean_13", "ean_8", "upc_a", "upc_e"] as const;
 
-function explain(e: unknown): string {
+function explain(e: unknown): TKey {
   const name = e instanceof DOMException ? e.name : "";
   if (name === "NotAllowedError" || name === "SecurityError") {
     return "Camera access is blocked. Allow it in your browser settings, or type the number below.";
@@ -33,7 +34,7 @@ export function Scanner({ onDetect, paused = false, skip = "" }: Props) {
   const onDetectRef = useRef(onDetect);
   const skipRef = useRef(skip);
   skipRef.current = skip;
-  const [error, setError] = useState("");
+  const [error, setError] = useState<TKey | "">("");
   const [ready, setReady] = useState(false);
   pausedRef.current = paused;
   onDetectRef.current = onDetect;
@@ -90,17 +91,17 @@ export function Scanner({ onDetect, paused = false, skip = "" }: Props) {
     return (
       <div className="scanner scanner-off" role="alert">
         <CameraOff size={28} />
-        <p>{error}</p>
+        <p>{t(error)}</p>
       </div>
     );
   }
 
   return (
     <div className="scanner">
-      <video ref={video} playsInline muted aria-label="Camera view for scanning a barcode" />
+      <video ref={video} playsInline muted aria-label={t("Camera view for scanning a barcode")} />
       <div className="scan-frame" aria-hidden />
       <p className="scan-hint" role="status">
-        {paused ? "Looking it up…" : ready ? "Point at the barcode" : "Starting camera…"}
+        {paused ? t("Looking it up…") : ready ? t("Point at the barcode") : t("Starting camera…")}
       </p>
     </div>
   );

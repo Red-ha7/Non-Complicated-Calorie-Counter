@@ -12,6 +12,7 @@ import { Weight } from "./components/Weight";
 import { StoreProvider, useStore } from "./store";
 import { Onboarding } from "./components/Onboarding";
 import type { Overlay, Tab } from "./types";
+import { t, useLang } from "./i18n";
 
 function Shell() {
   const [tab, setTab] = useState<Tab>("today");
@@ -66,13 +67,13 @@ function Gate() {
     return (
       <main className="auth">
         <div className="card empty">
-          <h3>Couldn&rsquo;t load your data.</h3>
-          <p>Check your connection and try again.</p>
+          <h3>{t("Couldn’t load your data.")}</h3>
+          <p>{t("Check your connection and try again.")}</p>
           <button className="btn primary inline" style={{ margin: "24px auto 0" }} onClick={retry}>
-            Try again
+            {t("Try again")}
           </button>
           <button className="link" style={{ marginTop: 16 }} onClick={() => signOut()}>
-            Sign out
+            {t("Sign out")}
           </button>
         </div>
       </main>
@@ -80,7 +81,7 @@ function Gate() {
   }
   if (loading) {
     return (
-      <main className="auth" aria-busy="true" aria-label="Loading">
+      <main className="auth" aria-busy="true" aria-label={t("Loading")}>
         <LogoSymbol className="brand-symbol" />
       </main>
     );
@@ -91,6 +92,7 @@ function Gate() {
 }
 
 export default function App() {
+  useLang(); // re-render everything when the language changes
   return (
     <StoreProvider>
       <Gate />

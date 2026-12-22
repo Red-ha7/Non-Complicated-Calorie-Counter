@@ -5,9 +5,12 @@ import { activityOptions, paceOptions, workoutOptions } from "../data";
 import { recalculatedGoal, useStore } from "../store";
 import { addDays, fmtLong } from "../lib/dates";
 import type { Profile } from "../types";
+import { ltr, t, tx } from "../i18n";
+import { numeric } from "../i18n/text";
+import { LanguageSwitch } from "./LanguageSwitch";
 
 const STEPS = 5;
-const digits = (v: string) => v.replace(/[^\d.]/g, "");
+const digits = numeric;
 const num = (v: string) => parseFloat(v) || 0;
 
 export function Onboarding() {
@@ -70,13 +73,14 @@ export function Onboarding() {
         <button
           className="icon-btn soft"
           onClick={() => (step === 0 ? void signOut() : setStep(step - 1))}
-          aria-label={step === 0 ? "Back to sign in" : "Previous step"}
+          aria-label={step === 0 ? t("Back to sign in") : t("Previous step")}
         >
           <ArrowLeft size={20} />
         </button>
         <div className="progress" style={{ flex: 1, margin: 0 }}>
           <i style={{ width: `${((step + 1) / STEPS) * 100}%` }} />
         </div>
+        <LanguageSwitch />
       </div>
 
       <form
@@ -87,16 +91,16 @@ export function Onboarding() {
         }}
       >
         <p className="eyebrow">
-          Step {step + 1} of {STEPS}
+          {t("Step {n} of {total}", { n: step + 1, total: STEPS })}
         </p>
 
         {step === 0 && (
           <>
-            <h1 className="h1 sm">What should we call you?</h1>
+            <h1 className="h1 sm">{t("What should we call you?")}</h1>
             <p className="sub" style={{ marginTop: -8 }}>
-              We&rsquo;ll use it to greet you each day.
+              {t("We’ll use it to greet you each day.")}
             </p>
-            <Field label="First name">
+            <Field label={t("First name")}>
               <input
                 className="input"
                 value={name}
@@ -112,12 +116,12 @@ export function Onboarding() {
 
         {step === 1 && (
           <>
-            <h1 className="h1 sm">A bit about you.</h1>
+            <h1 className="h1 sm">{t("A bit about you.")}</h1>
             <p className="sub" style={{ marginTop: -8 }}>
-              Used only to size your daily snack goal.
+              {t("Used only to size your daily snack goal.")}
             </p>
             <div className="form-grid">
-              <Field label="Age">
+              <Field label={t("Age")}>
                 <input
                   className="input"
                   inputMode="numeric"
@@ -126,14 +130,14 @@ export function Onboarding() {
                   autoFocus
                 />
               </Field>
-              <Field label="Sex">
+              <Field label={t("Sex")}>
                 <select
                   className="input"
                   value={sex}
                   onChange={(e) => setSex(e.target.value as Profile["sex"])}
                 >
-                  <option>Male</option>
-                  <option>Female</option>
+                  <option value="Male">{t("Male")}</option>
+                  <option value="Female">{t("Female")}</option>
                 </select>
               </Field>
             </div>
@@ -142,10 +146,10 @@ export function Onboarding() {
 
         {step === 2 && (
           <>
-            <h1 className="h1 sm">Where are you now, and where to?</h1>
+            <h1 className="h1 sm">{t("Where are you now, and where to?")}</h1>
             <div className="form-grid">
               <div className="full">
-                <Field label="Height (cm)">
+                <Field label={t("Height (cm)")}>
                   <input
                     className="input"
                     inputMode="decimal"
@@ -155,7 +159,7 @@ export function Onboarding() {
                   />
                 </Field>
               </div>
-              <Field label="Current weight (kg)">
+              <Field label={t("Current weight (kg)")}>
                 <input
                   className="input"
                   inputMode="decimal"
@@ -163,7 +167,7 @@ export function Onboarding() {
                   onChange={(e) => setWeight(digits(e.target.value))}
                 />
               </Field>
-              <Field label="Goal weight (kg)">
+              <Field label={t("Goal weight (kg)")}>
                 <input
                   className="input"
                   inputMode="decimal"
@@ -172,24 +176,24 @@ export function Onboarding() {
                 />
               </Field>
             </div>
-            {hint && <p className="form-error">{hint}</p>}
+            {hint && <p className="form-error">{tx(hint)}</p>}
           </>
         )}
 
         {step === 3 && (
           <>
-            <h1 className="h1 sm">How active are you?</h1>
-            <Field label="Activity level">
+            <h1 className="h1 sm">{t("How active are you?")}</h1>
+            <Field label={t("Activity level")}>
               <select className="input" value={activity} onChange={(e) => setActivity(e.target.value)}>
                 {activityOptions.map((o) => (
-                  <option key={o}>{o}</option>
+                  <option key={o} value={o}>{tx(o)}</option>
                 ))}
               </select>
             </Field>
-            <Field label="Workouts per week">
+            <Field label={t("Workouts per week")}>
               <select className="input" value={workouts} onChange={(e) => setWorkouts(e.target.value)}>
                 {workoutOptions.map((o) => (
-                  <option key={o}>{o}</option>
+                  <option key={o} value={o}>{ltr(o)}</option>
                 ))}
               </select>
             </Field>
@@ -198,7 +202,7 @@ export function Onboarding() {
 
         {step === 4 && (
           <>
-            <h1 className="h1 sm">How fast do you want to gain?</h1>
+            <h1 className="h1 sm">{t("How fast do you want to gain?")}</h1>
             <div className="stack" style={{ gap: 12 }}>
               {paceOptions.map((p) => (
                 <button
@@ -207,27 +211,27 @@ export function Onboarding() {
                   className={`choice${pace === p.label ? " on" : ""}`}
                   onClick={() => setPace(p.label)}
                 >
-                  <b>{p.label.split(" · ")[0]}</b>
-                  <span>{p.label.split(" · ")[1]}</span>
+                  <b>{tx(p.label.split(" · ")[0])}</b>
+                  <span>{tx(p.label.split(" · ")[1])}</span>
                 </button>
               ))}
             </div>
             <div className="card goal-card" style={{ borderRadius: 28 }}>
-              <div className="label">Your daily snack goal</div>
+              <div className="label">{t("Your daily snack goal")}</div>
               <div className="num">{dailyGoal}</div>
               <div className="label" style={{ letterSpacing: "0.22em" }}>
-                Extra cal from snacks
+                {t("Extra cal from snacks")}
               </div>
               <p>
-                On top of your normal meals.
-                {target && <> Goal reached around {fmtLong(target)}.</>}
+                {t("On top of your normal meals.")}
+                {target && <> {t("Goal reached around {date}.", { date: fmtLong(target) })}</>}
               </p>
             </div>
           </>
         )}
 
         <button className="btn primary" disabled={!valid || busy} style={{ height: 60, marginTop: 8 }}>
-          {busy ? "Saving…" : step === STEPS - 1 ? "Start tracking" : "Continue"}
+          {busy ? t("Saving…") : step === STEPS - 1 ? t("Start tracking") : t("Continue")}
         </button>
       </form>
     </main>

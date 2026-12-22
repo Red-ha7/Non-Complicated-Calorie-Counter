@@ -4,6 +4,8 @@ import { Field } from "./ui";
 import { GoogleSignIn } from "./GoogleSignIn";
 import { LogoLockup } from "./Logo";
 import { useStore } from "../store";
+import { t, tx } from "../i18n";
+import { LanguageSwitch } from "./LanguageSwitch";
 
 function GoogleMark() {
   return (
@@ -70,15 +72,16 @@ export function Auth() {
 
   return (
     <main className="auth fade-in">
+      <LanguageSwitch />
       <LogoLockup className="brand-lockup" />
-      <h1 className="h1">Non-Complicated.</h1>
+      <h1 className="h1">{t("Non-Complicated.")}</h1>
 
       <div className="card">
-        <h2>{mode === "signup" ? "Start tracking snacks." : "Welcome back."}</h2>
+        <h2>{mode === "signup" ? t("Start tracking snacks.") : t("Welcome back.")}</h2>
         <p className="sub" style={{ marginBottom: 28 }}>
           {mode === "signup"
-            ? "Track only snacks. Gain weight, simply."
-            : "Pick up where you left off."}
+            ? t("Track only snacks. Gain weight, simply.")
+            : t("Pick up where you left off.")}
         </p>
 
         <form className="stack gap-20" onSubmit={submit} noValidate>
@@ -87,19 +90,20 @@ export function Auth() {
               onError={showToast}
               fallback={
                 <button type="button" className="btn outline" style={{ height: 64 }} disabled={busy} onClick={() => social("google")}>
-                  <GoogleMark /> Continue with Google
+                  <GoogleMark /> {t("Continue with Google")}
                 </button>
               }
             />
           </div>
 
-          <div className="divider">OR</div>
+          <div className="divider">{t("OR")}</div>
 
-          <Field label="Email">
+          <Field label={t("Email")}>
             <input
               className="input"
               type="email"
               placeholder="you@example.com"
+              dir="ltr"
               autoComplete="email"
               value={email}
               onChange={edit(setEmail)}
@@ -107,12 +111,12 @@ export function Auth() {
             />
           </Field>
 
-          <Field label="Password">
+          <Field label={t("Password")}>
             <div className="pw">
               <input
                 className="input"
                 type={show ? "text" : "password"}
-                placeholder={mode === "signup" ? "At least 8 characters" : "Your password"}
+                placeholder={mode === "signup" ? t("At least 8 characters") : t("Your password")}
                 autoComplete={mode === "signup" ? "new-password" : "current-password"}
                 value={password}
                 onChange={edit(setPassword)}
@@ -121,7 +125,7 @@ export function Auth() {
               <button
                 type="button"
                 onClick={() => setShow((s) => !s)}
-                aria-label={show ? "Hide password" : "Show password"}
+                aria-label={show ? t("Hide password") : t("Show password")}
               >
                 {show ? <EyeOff size={22} /> : <Eye size={22} />}
               </button>
@@ -130,17 +134,17 @@ export function Auth() {
 
           {error && (
             <p className="form-error" role="alert">
-              {error}
+              {tx(error)}
             </p>
           )}
           {info && (
             <p className="note" role="status" style={{ margin: 0, padding: 0, textAlign: "left" }}>
-              {info}
+              {tx(info)}
             </p>
           )}
 
           <button className="btn primary" style={{ height: 64 }} disabled={busy}>
-            {busy ? "One moment…" : mode === "signup" ? "Create account" : "Sign in"}
+            {busy ? t("One moment…") : mode === "signup" ? t("Create account") : t("Sign in")}
           </button>
 
           <button
@@ -154,11 +158,11 @@ export function Auth() {
           >
             {mode === "signup" ? (
               <>
-                Already have an account? <b>Sign in</b>
+                {t("Already have an account?")} <b>{t("Sign in")}</b>
               </>
             ) : (
               <>
-                New here? <b>Create account</b>
+                {t("New here?")} <b>{t("Create account")}</b>
               </>
             )}
           </button>
@@ -167,14 +171,18 @@ export function Auth() {
 
       {guestDaysLeft > 0 ? (
         <p className="note">
-          Just looking?{" "}
+          {t("Just looking?")}{" "}
           <button type="button" className="guest-link" disabled={busy} onClick={guest}>
-            {guestDaysLeft === 3 ? "Try it for 3 days" : `Keep trying (${guestDaysLeft} ${guestDaysLeft === 1 ? "day" : "days"} left)`}
+            {guestDaysLeft === 3
+              ? t("Try it for 3 days")
+              : guestDaysLeft === 1
+                ? t("Keep trying (1 day left)")
+                : t("Keep trying (2 days left)")}
           </button>
-          . Nothing is saved.
+          . {t("Nothing is saved.")}
         </p>
       ) : (
-        <p className="note">Your 3-day preview has ended. Sign in with Google or email to continue.</p>
+        <p className="note">{t("Your 3-day preview has ended. Sign in with Google or email to continue.")}</p>
       )}
     </main>
   );

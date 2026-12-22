@@ -23,6 +23,7 @@ import {
   type WeightRow,
 } from "./lib/db";
 import type { LibrarySnack, Macros, Profile, Snack, SnackSource, WeighIn } from "./types";
+import { count, t, type TKey } from "./i18n";
 
 type NewSnack = Macros & { name: string; calories: number };
 type AuthResult = { error?: string; needsConfirmation?: boolean };
@@ -97,10 +98,15 @@ function guestDaysRemaining(): number {
   }
 }
 
-const ALREADY_REGISTERED = "That email already has an account. Sign in, or use Continue with Google if you signed up that way.";
+const ALREADY_REGISTERED: TKey = "That email already has an account. Sign in, or use Continue with Google if you signed up that way.";
 
 /** Turns raw auth errors into something a person can act on. */
 function friendlyAuthError(message: string): string {
+  const key = authErrorKey(message);
+  return key ? t(key) : message;
+}
+
+function authErrorKey(message: string): TKey | null {
   const m = message.toLowerCase();
   if (m.includes("invalid login")) return "Wrong email or password.";
   if (m.includes("email not confirmed")) return "Confirm your email first. Check your inbox.";
@@ -113,7 +119,7 @@ function friendlyAuthError(message: string): string {
     return "That sign-in method isn't turned on yet.";
   }
   if (m.includes("fetch") || m.includes("network")) return "Couldn't reach the server. Check your connection.";
-  return message;
+  return null;
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -234,7 +240,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const { data, error } = await supabase.auth.signUp({ email, password });
     if (error) return { error: friendlyAuthError(error.message) };
     // Supabase hides whether an email is taken: a repeat sign-up "succeeds" with no identities and sends nothing.
-    if (data.user && data.user.identities?.length === 0) return { error: ALREADY_REGISTERED };
+    if (data.user && data.user.identities?.length === 0) return { error: t(ALREADY_REGISTERED) };
     return data.session ? {} : { needsConfirmation: true };
   }, []);
 
@@ -252,7 +258,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const startGuest = useCallback(async (): Promise<AuthResult> => {
-    if (guestDaysRemaining() === 0) return { error: "Your 3-day preview has ended. Sign in to continue." };
+    if (guestDaysRemaining() === 0) return { error: t("Your 3-day preview has ended. Sign in to continue.") };
     try {
       if (!localStorage.getItem(GUEST_KEY)) localStorage.setItem(GUEST_KEY, String(Date.now()));
     } catch {
@@ -295,7 +301,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const deleteAccount = useCallback(async () => {
     const { error } = await supabase.functions.invoke("delete-account");
     if (error) {
-      showToast("Couldn't delete your account. Try again.");
+      showToast(t("Couldn't delete your account. Try again."));
       return false;
     }
     await supabase.auth.signOut({ scope: "local" });
@@ -312,13 +318,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     async (p: Profile) => {
       const { error } = await supabase.from("profiles").upsert({ id: userIdRef.current, ...profileToRow(p, true) });
       if (error) {
-        showToast("Couldn't save your details. Try again.");
+        showToast(t("Couldn't save your details. Try again."));
         return false;
       }
       // Your starting weight is your first weigh-in.
       const entry = { id: crypto.randomUUID(), weight_kg: p.weightKg, recorded_on: dayKey(new Date()) };
       const w = await supabase.from("weight_entries").insert(entry);
-      if (w.error) showToast("Saved, but we couldn't record your starting weight.");
+      if (w.error) showToast(t("Saved, but we couldn't record your starting weight."));
       else setWeights([rowToWeight(entry)]);
       setProfileState(p);
       setOnboarded(true);
@@ -335,7 +341,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const { error } = await supabase.from("profiles").update(profileToRow(p, true)).eq("id", userIdRef.current!);
       if (error) {
         setProfileState(previous);
-        showToast("Couldn't save your changes. Try again.");
+        showToast(t("Couldn't save your changes. Try again."));
         return false;
       }
       setDataVersion((v) => v + 1); // the daily goal feeds Insights
@@ -362,7 +368,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           if (error) {
             delete days.current[key];
             setDaysTick((t) => t + 1);
-            showToast("Couldn't load your snacks. Try again.");
+            showToast(t("Couldn't load your snacks. Try again."));
             return;
           }
           const fetched = (data as SnackRow[]).map(rowToSnack);
@@ -391,7 +397,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       pending.current.add(id);
       // Optimistic: show it immediately, undo if the server says no.
       setSnacks((prev) => [...prev, { ...s, id, at: at.toISOString(), on }]);
-      showToast(`Logged ${s.name} · ${s.calories} cal`);
+      showToast(t("Logged {name} · {cal}", { name: s.name, cal: count("cal", s.calories) }));
       if (isGuestRef.current) {
         pending.current.delete(id);
         return;
@@ -413,7 +419,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           pending.current.delete(id);
           if (error) {
             setSnacks((prev) => prev.filter((x) => x.id !== id));
-            showToast("Couldn't save that snack. Try again.");
+            showToast(t("Couldn't save that snack. Try again."));
             return;
           }
           refreshStreak();
@@ -436,7 +442,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         .then(({ error }) => {
           if (error) {
             setSnacks((prev) => [...prev, removed]);
-            showToast("Couldn't remove that snack. Try again.");
+            showToast(t("Couldn't remove that snack. Try again."));
             return;
           }
           refreshStreak();
@@ -461,7 +467,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           .then(({ error }) => {
             if (error) {
               setLibrary(previous);
-              showToast("Couldn't save your changes. Try again.");
+              showToast(t("Couldn't save your changes. Try again."));
             }
           });
         return;
@@ -475,7 +481,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         .then(({ error }) => {
           if (error) {
             setLibrary((prev) => prev.filter((x) => x.id !== id));
-            showToast("Couldn't save that snack. Try again.");
+            showToast(t("Couldn't save that snack. Try again."));
           }
         });
     },
@@ -494,7 +500,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         .then(({ error }) => {
           if (error) {
             setLibrary(previous);
-            showToast("Couldn't delete that snack. Try again.");
+            showToast(t("Couldn't delete that snack. Try again."));
           }
         });
     },
@@ -516,7 +522,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           .then(({ error }) => {
             if (error) {
               setWeights(previous);
-              showToast("Couldn't update that weigh-in. Try again.");
+              showToast(t("Couldn't update that weigh-in. Try again."));
             }
           });
         return;
@@ -530,7 +536,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         .then(({ error }) => {
           if (error) {
             setWeights((prev) => prev.filter((w) => w.id !== id));
-            showToast("Couldn't save that weigh-in. Try again.");
+            showToast(t("Couldn't save that weigh-in. Try again."));
           }
         });
     },
@@ -549,7 +555,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         .then(({ error }) => {
           if (error) {
             setWeights(previous);
-            showToast("Couldn't delete that weigh-in. Try again.");
+            showToast(t("Couldn't delete that weigh-in. Try again."));
           }
         });
     },

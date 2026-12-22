@@ -2,6 +2,7 @@ import { FunctionsHttpError } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
 import { rowToSnack, type SnackRow } from "./db";
 import type { Snack } from "../types";
+import { getLang, t, tx } from "../i18n";
 
 export type Estimate = {
   name: string;
@@ -18,9 +19,9 @@ async function call<T>(fn: string, body: Record<string, unknown>): Promise<T> {
   if (error) {
     if (error instanceof FunctionsHttpError) {
       const detail = await error.context.json().catch(() => null);
-      throw new Error(detail?.error ?? "Something went wrong. Try again.");
+      throw new Error(tx(detail?.error ?? "Something went wrong. Try again."));
     }
-    throw new Error("Couldn't reach the server. Check your connection.");
+    throw new Error(t("Couldn't reach the server. Check your connection."));
   }
   return data as T;
 }
@@ -28,7 +29,7 @@ async function call<T>(fn: string, body: Record<string, unknown>): Promise<T> {
 export const estimateSnack = (input: {
   description?: string;
   image?: { media_type: string; data: string };
-}) => call<Estimate>("estimate-snack", input);
+}) => call<Estimate>("estimate-snack", { ...input, lang: getLang() });
 
 export const lookupBarcode = (barcode: string) => call<Estimate>("barcode-lookup", { barcode });
 

@@ -1,3 +1,5 @@
+import { locale, t } from "../i18n";
+
 /** Local-time YYYY-MM-DD key for a date. */
 export function dayKey(d: Date): string {
   const y = d.getFullYear();
@@ -31,36 +33,36 @@ export function startOfWeek(d: Date): Date {
 }
 
 export const fmtLong = (d: Date) =>
-  new Intl.DateTimeFormat("en-US", {
+  new Intl.DateTimeFormat(locale(), {
     month: "long",
     day: "numeric",
     year: "numeric",
   }).format(d);
 export const fmtWeekdayLong = (d: Date) =>
-  new Intl.DateTimeFormat("en-US", {
+  new Intl.DateTimeFormat(locale(), {
     weekday: "long",
     month: "long",
     day: "numeric",
   }).format(d);
 export const fmtWeekdayShort = (d: Date) =>
-  new Intl.DateTimeFormat("en-US", {
+  new Intl.DateTimeFormat(locale(), {
     weekday: "short",
     month: "short",
     day: "numeric",
     year: "numeric",
   }).format(d);
 export const fmtDayMonthYear = (d: Date) =>
-  new Intl.DateTimeFormat("en-GB", {
+  new Intl.DateTimeFormat(locale(), {
     day: "numeric",
     month: "short",
     year: "numeric",
   }).format(d);
 export const fmtMonthDay = (d: Date) =>
-  new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(
+  new Intl.DateTimeFormat(locale(), { month: "short", day: "numeric" }).format(
     d,
   );
 export const fmtTime = (d: Date) =>
-  new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit" }).format(
+  new Intl.DateTimeFormat(locale(), { hour: "numeric", minute: "2-digit" }).format(
     d,
   );
 
@@ -68,9 +70,9 @@ export function relativeDayLabel(d: Date, today: Date): string {
   const diff = Math.round(
     (startOfDay(today).getTime() - startOfDay(d).getTime()) / 86_400_000,
   );
-  if (diff === 0) return "Today";
-  if (diff === 1) return "Yesterday";
-  return new Intl.DateTimeFormat("en-US", {
+  if (diff === 0) return t("Today");
+  if (diff === 1) return t("Yesterday");
+  return new Intl.DateTimeFormat(locale(), {
     weekday: "short",
     month: "short",
     day: "numeric",

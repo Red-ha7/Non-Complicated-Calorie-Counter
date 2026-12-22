@@ -9,8 +9,9 @@ import {
 } from "lucide-react";
 import type { Tab } from "../types";
 import { useStore } from "../store";
+import { t, type TKey } from "../i18n";
 
-const tabs: { id: Tab; label: string; icon: LucideIcon }[] = [
+const tabs: { id: Tab; label: TKey; icon: LucideIcon }[] = [
   { id: "today", label: "Today", icon: House },
   { id: "insights", label: "Insights", icon: ChartColumn },
   { id: "weight", label: "Weight", icon: Scale },
@@ -25,7 +26,7 @@ export function TabBar({
   onChange: (t: Tab) => void;
 }) {
   return (
-    <nav className="tabbar" aria-label="Main">
+    <nav className="tabbar" aria-label={t("Main")}>
       {tabs.map(({ id, label, icon: Icon }) => (
         <button
           key={id}
@@ -36,7 +37,7 @@ export function TabBar({
           <span className="tab-ico">
             <Icon size={22} strokeWidth={2.25} />
           </span>
-          {label}
+          {t(label)}
         </button>
       ))}
     </nav>
@@ -96,7 +97,7 @@ export function Sheet({
             </p>
             <h1 className="h1">{title}</h1>
           </div>
-          <button className="icon-btn" onClick={close} aria-label="Close">
+          <button className="icon-btn" onClick={close} aria-label={t("Close")}>
             <X size={22} />
           </button>
         </div>

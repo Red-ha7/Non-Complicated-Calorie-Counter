@@ -20,6 +20,7 @@ import {
   relativeDayLabel,
   startOfDay,
 } from "../lib/dates";
+import { count, t } from "../i18n";
 
 const R = 100;
 const C = 2 * Math.PI * R;
@@ -48,17 +49,17 @@ function Ring({ eaten, goal }: { eaten: number; goal: number }) {
         />
       </svg>
       <div className="center">
-        <span className="label">Surplus today</span>
-        <span className="big" style={{ fontSize: size }}>
+        <span className="label">{t("Surplus today")}</span>
+        <span className="big" dir="ltr" style={{ fontSize: size }}>
           +{eaten}
           <small>/{goal}</small>
         </span>
         <span className={`togo${left <= 0 ? " done" : ""}`}>
           {left > 0
-            ? `${left} cal to goal`
+            ? t("{cal} to goal", { cal: count("cal", left) })
             : left === 0
-              ? "Goal reached"
-              : `${-left} cal over goal`}
+              ? t("Goal reached")
+              : t("{cal} over goal", { cal: count("cal", -left) })}
         </span>
       </div>
     </div>
@@ -72,10 +73,26 @@ export function Today({
   onOpenLibrary: () => void;
   onOpenSettings: () => void;
 }) {
-  const { profile, snacks, removeSnack, streak, loadDay, dayStatus } = useStore();
-  const today = useMemo(() => startOfDay(new Date()), []);
+  const { profile, snacks, removeSnack, streak, loadDay, dayStatus, guest } = useStore();
+  const [today, setToday] = useState(() => startOfDay(new Date()));
   const [day, setDay] = useState(today);
   const [adding, setAdding] = useState(false);
+
+  // A tab left open past midnight moves on to the new day.
+  useEffect(() => {
+    const check = () => {
+      const now = startOfDay(new Date());
+      if (isSameDay(now, today)) return;
+      setDay((d) => (isSameDay(d, today) ? now : d));
+      setToday(now);
+    };
+    const timer = window.setInterval(check, 60_000);
+    document.addEventListener("visibilitychange", check);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+    };
+  }, [today]);
 
   // Fetch the viewed day from the database (once per day; cached afterwards).
   useEffect(() => {
@@ -107,37 +124,37 @@ export function Today({
       <header className="greet">
         <div>
           <p className="eyebrow brand-eyebrow">
-            <LogoSymbol className="brand-mini" title="" /> The daily ritual
+            <LogoSymbol className="brand-mini" title="" /> {t("The daily ritual")}
           </p>
           <h1 className="h1" style={{ marginTop: 8 }}>
-            Nourish, {profile.name}.
+            {t("Nourish, {name}.", { name: guest && profile.name === "Guest" ? t("Guest") : profile.name })}
           </h1>
         </div>
         <div className="chips">
-          <div className="streak" title="Day streak">
+          <div className="streak" title={t("Day streak")}>
             <Flame size={18} /> {streak}
           </div>
-          <button className="icon-btn" onClick={onOpenLibrary} aria-label="Snack library">
+          <button className="icon-btn" onClick={onOpenLibrary} aria-label={t("Snack library")}>
             <BookHeart size={20} />
           </button>
-          <button className="icon-btn" onClick={onOpenSettings} aria-label="Settings">
+          <button className="icon-btn" onClick={onOpenSettings} aria-label={t("Settings")}>
             <SettingsIcon size={20} />
           </button>
         </div>
       </header>
 
       <div className="daybar">
-        <button onClick={() => setDay(addDays(day, -1))} aria-label="Previous day">
+        <button onClick={() => setDay(addDays(day, -1))} aria-label={t("Previous day")}>
           <ChevronLeft size={20} />
         </button>
         <div>
-          <div className="live">{isToday ? "Live" : "Past"}</div>
+          <div className="live">{isToday ? t("Live") : t("Past")}</div>
           <div className="day">{relativeDayLabel(day, today)}</div>
         </div>
         <button
           onClick={() => setDay(addDays(day, 1))}
           disabled={isToday}
-          aria-label="Next day"
+          aria-label={t("Next day")}
         >
           <ChevronRight size={20} />
         </button>
@@ -147,29 +164,29 @@ export function Today({
         <Ring eaten={totals.cal} goal={profile.savedGoal} />
         <div className="macros">
           <div className="macro protein">
-            <div className="label">Protein</div>
-            <div className="val">{totals.p}g</div>
+            <div className="label">{t("Protein")}</div>
+            <div className="val">{totals.p} {t("g")}</div>
           </div>
           <div className="macro carbs">
-            <div className="label">Carbs</div>
-            <div className="val">{totals.c}g</div>
+            <div className="label">{t("Carbs")}</div>
+            <div className="val">{totals.c} {t("g")}</div>
           </div>
           <div className="macro fat">
-            <div className="label">Fats</div>
-            <div className="val">{totals.f}g</div>
+            <div className="label">{t("Fats")}</div>
+            <div className="val">{totals.f} {t("g")}</div>
           </div>
         </div>
       </section>
 
       <div className="section-head" style={{ marginTop: 8 }}>
-        <h2 className="h2">{isToday ? "Today’s intake" : "Intake"}</h2>
+        <h2 className="h2">{isToday ? t("Today’s intake") : t("Intake")}</h2>
         <span className="count">
-          {daySnacks.length} {daySnacks.length === 1 ? "item" : "items"}
+          {count("item", daySnacks.length)}
         </span>
       </div>
 
       {daySnacks.length === 0 && dayStatus(dayKey(day)) === "loading" ? (
-        <div className="stack" style={{ gap: 12 }} aria-busy="true" aria-label="Loading your snacks">
+        <div className="stack" style={{ gap: 12 }} aria-busy="true" aria-label={t("Loading your snacks")}>
           {[0, 1].map((i) => (
             <div className="skeleton-row" key={i}>
               <div style={{ flex: 1, display: "grid", gap: 10 }}>
@@ -187,10 +204,10 @@ export function Today({
           </div>
           <h3>
             {isToday
-              ? "Your first snack of the day? Let’s make it count."
-              : "Nothing logged this day."}
+              ? t("Your first snack of the day? Let’s make it count.")
+              : t("Nothing logged this day.")}
           </h3>
-          <p>{isToday ? "Tap the button below to log it." : "You can still add one."}</p>
+          <p>{isToday ? t("Tap the button below to log it.") : t("You can still add one.")}</p>
         </div>
       ) : (
         <div className="stack" style={{ gap: 12 }}>
@@ -199,14 +216,14 @@ export function Today({
               <div className="meta">
                 <div className="name">{s.name}</div>
                 <div className="detail">
-                  {fmtTime(new Date(s.at))} · P{s.protein} · C{s.carbs} · F{s.fat}
+                  {fmtTime(new Date(s.at))} · {t("P{p} · C{c} · F{f}", { p: s.protein, c: s.carbs, f: s.fat })}
                 </div>
               </div>
-              <span className="kcal">{s.calories} kcal</span>
+              <span className="kcal">{s.calories} {t("kcal")}</span>
               <button
                 className="mini-btn"
                 onClick={() => removeSnack(s.id)}
-                aria-label={`Remove ${s.name}`}
+                aria-label={t("Remove {name}", { name: s.name })}
               >
                 <X size={16} />
               </button>
@@ -217,7 +234,7 @@ export function Today({
 
       <div className="add-wrap">
         <button className="btn primary" style={{ height: 58 }} onClick={() => setAdding(true)}>
-          <Plus size={22} /> Add Snack <span className="pill">AI</span>
+          <Plus size={22} /> {t("Add Snack")} <span className="pill">AI</span>
         </button>
       </div>
 

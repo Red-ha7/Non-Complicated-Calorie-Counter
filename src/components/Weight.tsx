@@ -3,9 +3,13 @@ import { Calendar, Scale, Target, TrendingDown, TrendingUp, X } from "lucide-rea
 import { useStore } from "../store";
 import { addDays, dayKey, fromKey, fmtMonthDay, fmtWeekdayLong, fmtWeekdayShort } from "../lib/dates";
 import { DatePicker } from "./DatePicker";
+import { count, ltr, t, type TKey } from "../i18n";
+import { numeric } from "../i18n/text";
 
 const one = (n: number) => n.toFixed(1);
 const signed = (n: number, digits = 1) => `${n >= 0 ? "+" : "−"}${Math.abs(n).toFixed(digits)}`;
+
+const kgText = (value: string) => `${value.startsWith("\u2066") ? value : ltr(value)} ${t("kg")}`;
 
 function Trend({ points }: { points: { date: string; kg: number }[] }) {
   const gid = useId();
@@ -28,7 +32,7 @@ function Trend({ points }: { points: { date: string; kg: number }[] }) {
   const area = `${line} L${xy[xy.length - 1][0]} ${H} L${xy[0][0]} ${H} Z`;
 
   return (
-    <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Weight trend">
+    <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={t("Weight trend")}>
       <defs>
         <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="currentColor" stopOpacity="0.3" />
@@ -56,18 +60,18 @@ export function Weight() {
     e.preventDefault();
     const v = parseFloat(kg);
     if (!Number.isFinite(v) || v < 20 || v > 300) {
-      showToast("Enter a weight between 20 and 300 kg");
+      showToast(t("Enter a weight between 20 and 300 kg"));
       return;
     }
     if (!date || date > today) {
-      showToast("Pick today or an earlier day");
+      showToast(t("Pick today or an earlier day"));
       return;
     }
     const replacing = weights.some((w) => w.date === date);
     addWeight(date, Math.round(v * 10) / 10);
     setKg("");
-    const when = date === today ? "today" : fmtMonthDay(fromKey(date));
-    showToast(`${replacing ? "Updated" : "Logged"} ${one(v)} kg for ${when}`);
+    const when = date === today ? t("today") : fmtMonthDay(fromKey(date));
+    showToast(t(replacing ? "Updated {kg} kg for {when}" : "Logged {kg} kg for {when}", { kg: one(v), when }));
   };
 
   const n = weights.length;
@@ -92,35 +96,35 @@ export function Weight() {
     const toGo = profile.goalKg - latest.kg;
     const weeksToGo = perWeek > 0 && toGo > 0 ? Math.round(toGo / perWeek) : null;
 
-    const stats: { label: string; value: string; tone?: "pos" | "neg"; icon?: boolean }[] = [
-      { label: "Total change", value: `${signed(change)} kg`, tone: change >= 0 ? "pos" : "neg", icon: true },
-      { label: "Per week", value: `${signed(perWeek, 2)} kg`, tone: perWeek >= 0 ? "pos" : "neg", icon: true },
-      { label: "Average", value: `${one(avg)} kg` },
-      { label: "Range", value: `${one(Math.min(...kgs))}–${one(Math.max(...kgs))}` },
-      { label: "Last 4 weeks", value: `${signed(last4)} kg`, tone: last4 >= 0 ? "pos" : "neg", icon: true },
+    const stats: { label: TKey; value: string; tone?: "pos" | "neg"; icon?: boolean }[] = [
+      { label: "Total change", value: kgText(signed(change)), tone: change >= 0 ? "pos" : "neg", icon: true },
+      { label: "Per week", value: kgText(signed(perWeek, 2)), tone: perWeek >= 0 ? "pos" : "neg", icon: true },
+      { label: "Average weight", value: kgText(one(avg)) },
+      { label: "Range", value: ltr(`${one(Math.min(...kgs))}–${one(Math.max(...kgs))}`) },
+      { label: "Last 4 weeks", value: kgText(signed(last4)), tone: last4 >= 0 ? "pos" : "neg", icon: true },
       { label: "Entries", value: String(n) },
     ];
 
     body = (
       <>
         <section className="card latest">
-          <div className="label">Latest weigh-in</div>
+          <div className="label">{t("Latest weigh-in")}</div>
           <div className="num">
-            {one(latest.kg)} <small>kg</small>
+            {one(latest.kg)} <small>{t("kg")}</small>
           </div>
           <div className="when">{fmtWeekdayLong(fromKey(latest.date))}</div>
         </section>
 
         {n === 1 && (
           <p className="sub" style={{ textAlign: "center", margin: "4px 12px" }}>
-            That&rsquo;s your starting weight. Log another weigh-in, ideally weekly, to see your trend.
+            {t("That’s your starting weight. Log another weigh-in, ideally weekly, to see your trend.")}
           </p>
         )}
 
         {n > 1 && (
           <section className="card pad" style={{ padding: "22px 22px 18px" }}>
             <div className="label icon">
-              <Calendar size={14} /> Trend ({n} entries)
+              <Calendar size={14} /> {t("Trend ({n} entries)", { n })}
             </div>
             <Trend points={weights} />
             <div className="chart-axis" style={{ marginTop: -34 }}>
@@ -133,10 +137,10 @@ export function Weight() {
         <section className="card pad" style={{ padding: 22 }}>
           <div className="row between">
             <div className="label icon">
-              <Target size={14} /> Goal progress
+              <Target size={14} /> {t("Goal progress")}
             </div>
             <span style={{ fontSize: 14, color: "var(--text-muted)" }}>
-              {one(profile.weightKg)} → {one(profile.goalKg)} kg
+              {kgText(ltr(`${one(profile.weightKg)} → ${one(profile.goalKg)}`))}
             </span>
           </div>
           <div className="progress" style={{ height: 14, marginTop: 16 }}>
@@ -145,21 +149,21 @@ export function Weight() {
           <div className="goal-row">
             <div>
               <div className="v">{Math.round(pct * 100)}%</div>
-              <div className="label" style={{ marginTop: 6 }}>Complete</div>
+              <div className="label" style={{ marginTop: 6 }}>{t("Complete")}</div>
             </div>
-            <div style={{ textAlign: "right" }}>
+            <div style={{ textAlign: "end" }}>
               <div className="v">
-                {toGo > 0 ? `+${one(toGo)}` : "0.0"} <small>kg</small>
+                {ltr(toGo > 0 ? `+${one(toGo)}` : "0.0")} <small>{t("kg")}</small>
               </div>
-              <div className="label" style={{ marginTop: 6 }}>To goal</div>
+              <div className="label" style={{ marginTop: 6 }}>{t("To goal")}</div>
             </div>
           </div>
           <div className="goal-note">
             {toGo <= 0
-              ? "Goal reached — nice work."
+              ? t("Goal reached — nice work.")
               : weeksToGo
-                ? `~${weeksToGo} weeks to your goal at current pace.`
-                : "Log more weigh-ins to estimate your pace."}
+                ? t("~{weeks} to your goal at current pace.", { weeks: count("week", weeksToGo) })
+                : t("Log more weigh-ins to estimate your pace.")}
           </div>
         </section>
 
@@ -169,7 +173,7 @@ export function Weight() {
             return (
               <div className="stat" key={s.label}>
                 <div className="label icon">
-                  {s.icon && <Icon size={12} />} {s.label}
+                  {s.icon && <Icon size={12} />} {t(s.label)}
                 </div>
                 <div className={`v${s.tone ? ` ${s.tone}` : ""}`}>{s.value}</div>
               </div>
@@ -177,7 +181,7 @@ export function Weight() {
           })}
         </div>
 
-        <h2 className="h2" style={{ marginTop: 12 }}>History</h2>
+        <h2 className="h2" style={{ marginTop: 12 }}>{t("History")}</h2>
         <div className="stack" style={{ gap: 12 }}>
           {[...weights].reverse().map((w, i, arr) => {
             const prev = arr[i + 1];
@@ -185,20 +189,20 @@ export function Weight() {
             return (
               <div className="weigh-item" key={w.id}>
                 <div>
-                  <div className="kg">{one(w.kg)} kg</div>
+                  <div className="kg">{kgText(one(w.kg))}</div>
                   <div className="dt">{fmtWeekdayShort(fromKey(w.date))}</div>
                 </div>
                 <div className="row" style={{ gap: 10 }}>
                   {delta !== null && (
                     <div className={`delta${delta < 0 ? " neg" : ""}`}>
                       {delta < 0 ? <TrendingDown size={16} /> : <TrendingUp size={16} />}
-                      {signed(delta)} kg
+                      {kgText(signed(delta))}
                     </div>
                   )}
                   <button
                     type="button"
                     className="mini-btn"
-                    aria-label={`${armed === w.id ? "Confirm delete" : "Delete"} weigh-in of ${one(w.kg)} kg`}
+                    aria-label={t(armed === w.id ? "Confirm delete weigh-in of {kg} kg" : "Delete weigh-in of {kg} kg", { kg: one(w.kg) })}
                     style={armed === w.id ? { width: "auto", padding: "0 12px", color: "var(--negative)" } : undefined}
                     onClick={() => {
                       if (armed === w.id) removeWeight(w.id);
@@ -206,7 +210,7 @@ export function Weight() {
                     }}
                     onBlur={() => setArmed(null)}
                   >
-                    {armed === w.id ? "Delete?" : <X size={16} />}
+                    {armed === w.id ? t("Delete?") : <X size={16} />}
                   </button>
                 </div>
               </div>
@@ -220,14 +224,14 @@ export function Weight() {
   return (
     <div className="stack gap-16 fade-in">
       <header style={{ marginBottom: 4 }}>
-        <p className="eyebrow">Sunday ritual</p>
+        <p className="eyebrow">{t("Sunday ritual")}</p>
         <h1 className="h1 title-icon" style={{ marginTop: 10 }}>
-          <Scale size={34} strokeWidth={2} /> Weight
+          <Scale size={34} strokeWidth={2} /> {t("Weight")}
         </h1>
       </header>
 
       <form className="card sm weigh-card" onSubmit={submit}>
-        <div className="label">Log a weigh-in</div>
+        <div className="label">{t("Log a weigh-in")}</div>
 
         <div style={{ marginTop: 12 }}>
           <DatePicker
@@ -235,11 +239,11 @@ export function Weight() {
             onChange={setDate}
             max={today}
             marked={new Set(weights.map((w) => w.date))}
-            label="Weigh-in date"
+            label={t("Weigh-in date")}
           />
         </div>
 
-        <div className="quick-dates" role="group" aria-label="Quick dates">
+        <div className="quick-dates" role="group" aria-label={t("Quick dates")}>
           {(
             [
               ["Today", today],
@@ -254,13 +258,13 @@ export function Weight() {
               aria-pressed={date === d}
               onClick={() => setDate(d)}
             >
-              {label}
+              {t(label)}
             </button>
           ))}
         </div>
         {weights.some((w) => w.date === date) && (
           <p className="date-note" role="status">
-            You already have a weigh-in on this day. Logging again replaces it.
+            {t("You already have a weigh-in on this day. Logging again replaces it.")}
           </p>
         )}
 
@@ -268,21 +272,21 @@ export function Weight() {
           <input
             className="input"
             inputMode="decimal"
-            placeholder="Weight in kg"
+            placeholder={t("Weight in kg")}
             value={kg}
-            onChange={(e) => setKg(e.target.value.replace(/[^\d.]/g, ""))}
-            aria-label="Weight in kilograms"
+            onChange={(e) => setKg(numeric(e.target.value))}
+            aria-label={t("Weight in kilograms")}
           />
           <button className="btn primary" disabled={!kg}>
-            Log
+            {t("Log")}
           </button>
         </div>
       </form>
 
       {body ?? (
         <div className="card empty">
-          <h3>No weigh-ins yet.</h3>
-          <p>Log your first one above to see your trend.</p>
+          <h3>{t("No weigh-ins yet.")}</h3>
+          <p>{t("Log your first one above to see your trend.")}</p>
         </div>
       )}
     </div>

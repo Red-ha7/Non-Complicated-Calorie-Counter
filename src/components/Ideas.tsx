@@ -22,9 +22,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Sheet } from "./ui";
-import { ideas, ideaSources } from "../data";
 import { useStore } from "../store";
 import type { Difficulty, Idea, IdeaIcon } from "../types";
+import { getLang, ltr, t, useLang } from "../i18n";
+import { easeLabel, ideaSources, kindLabel, localizedIdeas, tagLabel } from "../i18n/ideas";
 
 const icons: Record<IdeaIcon, LucideIcon> = {
   sandwich: Sandwich,
@@ -46,7 +47,7 @@ const SORTS: Sort[] = ["Top picks", "Calories", "Protein", "Ease", "Taste"];
 
 /** A search link, not a specific video: we only link to videos we can vouch for. */
 const videoSearch = (idea: Idea) =>
-  `https://www.youtube.com/results?search_query=${encodeURIComponent(`${idea.name} recipe`)}`;
+  `https://www.youtube.com/results?search_query=${encodeURIComponent(getLang() === "ar" ? `وصفة ${idea.name}` : `${idea.name} recipe`)}`;
 
 type Ranked = { idea: Idea; rank: number };
 
@@ -58,19 +59,19 @@ function Glance({ items }: { items: Ranked[] }) {
 
   return (
     <section className="card pad glance">
-      <div className="seg" role="tablist" aria-label="Compare snacks">
+      <div className="seg" role="tablist" aria-label={t("Compare snacks")}>
         <button role="tab" aria-selected={mode === "cal"} className={mode === "cal" ? "on" : ""} onClick={() => setMode("cal")}>
-          Calories
+          {t("Calories")}
         </button>
         <button role="tab" aria-selected={mode === "macros"} className={mode === "macros" ? "on" : ""} onClick={() => setMode("macros")}>
-          Macros
+          {t("Macros")}
         </button>
       </div>
 
       {mode === "cal" ? (
         <>
           <p className="glance-note">
-            <b>{top.name}</b> tops the chart at {top.calories} kcal, the most calorie-dense option.
+            <b>{top.name}</b> {t("tops the chart at {kcal} kcal, the most calorie-dense option.", { kcal: top.calories })}
           </p>
           <ul className="bars">
             {sorted.map(({ idea }) => (
@@ -86,27 +87,27 @@ function Glance({ items }: { items: Ranked[] }) {
         </>
       ) : (
         <>
-          <p className="glance-note">Grams of protein, carbs and fat in one serving.</p>
+          <p className="glance-note">{t("Grams of protein, carbs and fat in one serving.")}</p>
           <ul className="bars">
             {sorted.map(({ idea }) => {
               const total = idea.protein + idea.carbs + idea.fat;
               return (
                 <li key={idea.id}>
                   <span className="bar-name">{idea.name}</span>
-                  <span className="bar-track stacked" role="img" aria-label={`Protein ${idea.protein}g, carbs ${idea.carbs}g, fat ${idea.fat}g`}>
+                  <span className="bar-track stacked" role="img" aria-label={t("Protein {p}g, carbs {c}g, fat {f}g", { p: idea.protein, c: idea.carbs, f: idea.fat })}>
                     <i className="p" style={{ width: `${(idea.protein / total) * 100}%` }} />
                     <i className="c" style={{ width: `${(idea.carbs / total) * 100}%` }} />
                     <i className="f" style={{ width: `${(idea.fat / total) * 100}%` }} />
                   </span>
-                  <span className="bar-val">{total}g</span>
+                  <span className="bar-val">{total} {t("g")}</span>
                 </li>
               );
             })}
           </ul>
           <div className="legend">
-            <span className="p">Protein</span>
-            <span className="c">Carbs</span>
-            <span className="f">Fat</span>
+            <span className="p">{t("Protein")}</span>
+            <span className="c">{t("Carbs")}</span>
+            <span className="f">{t("Fat")}</span>
           </div>
         </>
       )}
@@ -127,7 +128,7 @@ function Recipe({ item, onClose }: { item: Ranked; onClose: () => void }) {
     });
 
   return (
-    <Sheet eyebrow={`Idea #${rank}`} title={idea.name} onClose={onClose}>
+    <Sheet eyebrow={t("Idea #{n}", { n: rank })} title={idea.name} onClose={onClose}>
       <p className="sub" style={{ marginTop: 0 }}>
         {idea.blurb}
       </p>
@@ -135,31 +136,31 @@ function Recipe({ item, onClose }: { item: Ranked; onClose: () => void }) {
         <span>
           <Clock size={16} /> {idea.prepLabel}
         </span>
-        <span className="dot">{idea.ease}</span>
+        <span className="dot">{easeLabel(idea.ease)}</span>
         <span className="dot">
-          <Star size={15} /> {idea.taste.toFixed(1)}/10 taste
+          <Star size={15} /> {t("{score}/10 taste", { score: idea.taste.toFixed(1) })}
         </span>
       </div>
 
       <div className="detail-macros">
         <div>
-          <span className="label">Kcal</span>
+          <span className="label">{t("Kcal")}</span>
           <b>{idea.calories}</b>
         </div>
         <div>
-          <span className="label">Protein</span>
-          <b>{idea.protein}g</b>
+          <span className="label">{t("Protein")}</span>
+          <b>{idea.protein} {t("g")}</b>
         </div>
         <div>
-          <span className="label">Carbs</span>
-          <b>{idea.carbs}g</b>
+          <span className="label">{t("Carbs")}</span>
+          <b>{idea.carbs} {t("g")}</b>
         </div>
         <div>
-          <span className="label">Fats</span>
-          <b>{idea.fat}g</b>
+          <span className="label">{t("Fats")}</span>
+          <b>{idea.fat} {t("g")}</b>
         </div>
       </div>
-      {idea.caloriesNote && <p className="recipe-note">Calories are {idea.caloriesNote}.</p>}
+      {idea.caloriesNote && <p className="recipe-note">{t("Calories are {note}.", { note: idea.caloriesNote })}</p>}
 
       <button
         className="btn primary"
@@ -171,10 +172,10 @@ function Recipe({ item, onClose }: { item: Ranked; onClose: () => void }) {
           onClose();
         }}
       >
-        Log this snack today
+        {t("Log this snack today")}
       </button>
 
-      <h3 className="recipe-h">Why it works</h3>
+      <h3 className="recipe-h">{t("Why it works")}</h3>
       <p className="recipe-why">{idea.why}</p>
       <div className="tags">
         {idea.mentions.map((m) => (
@@ -185,7 +186,7 @@ function Recipe({ item, onClose }: { item: Ranked; onClose: () => void }) {
       </div>
 
       <h3 className="recipe-h">
-        <ChefHat size={20} /> Ingredients
+        <ChefHat size={20} /> {t("Ingredients")}
       </h3>
       <ul className="checklist">
         {idea.ingredients.map((text, i) => (
@@ -199,7 +200,7 @@ function Recipe({ item, onClose }: { item: Ranked; onClose: () => void }) {
       </ul>
 
       <h3 className="recipe-h">
-        <BookOpen size={20} /> Instructions
+        <BookOpen size={20} /> {t("Instructions")}
       </h3>
       <ol className="steps">
         {idea.steps.map((text) => (
@@ -211,13 +212,13 @@ function Recipe({ item, onClose }: { item: Ranked; onClose: () => void }) {
 
       <div className="recipe-links">
         <a className="btn outline" href={videoSearch(idea)} target="_blank" rel="noopener noreferrer">
-          <Play size={18} /> Watch recipe videos
+          <Play size={18} /> {t("Watch recipe videos")}
         </a>
         <a className="btn outline" href={idea.source.url} target="_blank" rel="noopener noreferrer">
-          <ExternalLink size={18} /> Source: {idea.source.name}
+          <ExternalLink size={18} /> {t("Source: {name}", { name: idea.source.name })}
         </a>
       </div>
-      <p className="recipe-note">Nutrition values are estimates and vary with ingredients and portions.</p>
+      <p className="recipe-note">{t("Nutrition values are estimates and vary with ingredients and portions.")}</p>
     </Sheet>
   );
 }
@@ -225,11 +226,14 @@ function Recipe({ item, onClose }: { item: Ranked; onClose: () => void }) {
 export function Ideas() {
   const [sort, setSort] = useState<Sort>("Top picks");
   const [tag, setTag] = useState("All");
-  const [open, setOpen] = useState<Ranked | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const lang = useLang();
+  const ideas = localizedIdeas();
 
   // Array order in the data is the popularity rank.
-  const ranked = useMemo<Ranked[]>(() => ideas.map((idea, i) => ({ idea, rank: i + 1 })), []);
-  const allTags = useMemo(() => ["All", ...Array.from(new Set(ideas.flatMap((i) => i.tags))).sort()], []);
+  const ranked = useMemo<Ranked[]>(() => ideas.map((idea, i) => ({ idea, rank: i + 1 })), [lang]);
+  const open = ranked.find((r) => r.idea.id === openId);
+  const allTags = useMemo(() => ["All", ...Array.from(new Set(ideas.flatMap((i) => i.tags))).sort()], [ideas]);
 
   const shown = useMemo(() => {
     const filtered = ranked.filter((r) => tag === "All" || r.idea.tags.includes(tag));
@@ -249,13 +253,12 @@ export function Ideas() {
   return (
     <div className="stack gap-20 fade-in">
       <header className="ideas-head">
-        <p className="eyebrow">Research report</p>
+        <p className="eyebrow">{t("Research report")}</p>
         <h1 className="h1 title-icon" style={{ marginTop: 10 }}>
-          <Lightbulb size={34} strokeWidth={2} /> Ideas
+          <Lightbulb size={34} strokeWidth={2} /> {t("Ideas")}
         </h1>
         <p>
-          Ten easy snacks for gaining weight, gathered from Cleveland Clinic, Healthline, food blogs and the r/gainit
-          community. Ranked by popularity, ease, taste and calorie density. Tap one for the full recipe.
+          {t("ideas-intro")}
         </p>
       </header>
 
@@ -264,42 +267,42 @@ export function Ideas() {
       <div className="stat-grid">
         <div className="stat-tile">
           <div className="n">{ideas.length}</div>
-          <div className="t">Snacks</div>
-          <div className="l">Hand-picked</div>
+          <div className="t">{t("Snacks")}</div>
+          <div className="l">{t("Hand-picked")}</div>
         </div>
         <div className="stat-tile">
           <div className="n">{avg}</div>
-          <div className="t">Avg. Calories</div>
-          <div className="l">Per snack</div>
+          <div className="t">{t("Avg. Calories")}</div>
+          <div className="l">{t("Per snack")}</div>
         </div>
         <div className="stat-tile">
           <div className="n">{ideaSources.length}</div>
-          <div className="t">Sources</div>
-          <div className="l">Consulted</div>
+          <div className="t">{t("Sources")}</div>
+          <div className="l">{t("Consulted")}</div>
         </div>
         <div className="stat-tile">
-          <div className="n">{maxPrep} min</div>
-          <div className="t">Max Prep</div>
-          <div className="l">Most under 10 min</div>
+          <div className="n">{t("{n} min", { n: maxPrep })}</div>
+          <div className="t">{t("Max Prep")}</div>
+          <div className="l">{t("Most under 10 min")}</div>
         </div>
       </div>
 
       <Glance items={ranked} />
 
       <div className="sort-head label icon" style={{ letterSpacing: "0.22em", fontSize: 13 }}>
-        <Sparkles size={18} /> Sort by
+        <Sparkles size={18} /> {t("Sort by")}
       </div>
       <div className="pills">
         {SORTS.map((s) => (
           <button key={s} className={`pill-btn${sort === s ? " on" : ""}`} onClick={() => setSort(s)}>
-            {s}
+            {t(s)}
           </button>
         ))}
       </div>
       <div className="pills" style={{ marginTop: -6 }}>
-        {allTags.map((t) => (
-          <button key={t} className={`tag-btn${tag === t ? " on" : ""}`} onClick={() => setTag(t)}>
-            {t}
+        {allTags.map((tag_) => (
+          <button key={tag_} className={`tag-btn${tag === tag_ ? " on" : ""}`} onClick={() => setTag(tag_)}>
+            {tag_ === "All" ? t("All") : tagLabel(tag_)}
           </button>
         ))}
       </div>
@@ -309,13 +312,13 @@ export function Ideas() {
           const { idea, rank } = item;
           const Icon = icons[idea.icon];
           return (
-            <button key={idea.id} className="card idea" onClick={() => setOpen(item)}>
+            <button key={idea.id} className="card idea" onClick={() => setOpenId(idea.id)}>
               <div className="idea-top">
                 <div className="ico">
                   <Icon size={26} strokeWidth={1.9} />
                 </div>
                 <div className="rank">
-                  #{rank} <span className="kc">{idea.calories} kcal{idea.caloriesNote ? "*" : ""}</span>
+                  {ltr(`#${rank}`)} <span className="kc">{idea.calories} {t("kcal")}{idea.caloriesNote ? "*" : ""}</span>
                 </div>
               </div>
               <h3>{idea.name}</h3>
@@ -324,22 +327,22 @@ export function Ideas() {
                 <span>
                   <Clock size={15} /> {idea.prepLabel}
                 </span>
-                <span className="dot">{idea.ease}</span>
+                <span className="dot">{easeLabel(idea.ease)}</span>
                 <span className="dot">
                   <Star size={14} /> {idea.taste.toFixed(1)}
                 </span>
                 <span className="dot">
-                  P {idea.protein}g · F {idea.fat}g · C {idea.carbs}g
+                  {t("P {p}g · C {c}g · F {f}g", { p: idea.protein, c: idea.carbs, f: idea.fat })}
                 </span>
               </div>
               <div className="tags">
-                {idea.tags.map((t) => (
-                  <span className="tag" key={t}>
-                    {t}
+                {idea.tags.map((x) => (
+                  <span className="tag" key={x}>
+                    {tagLabel(x)}
                   </span>
                 ))}
               </div>
-              <span className="see-recipe">See full recipe</span>
+              <span className="see-recipe">{t("See full recipe")}</span>
             </button>
           );
         })}
@@ -347,7 +350,7 @@ export function Ideas() {
 
       <section className="stack" style={{ gap: 12 }}>
         <h2 className="h2" style={{ marginTop: 8 }}>
-          Where we looked
+          {t("Where we looked")}
         </h2>
         <ul className="sources">
           {ideaSources.map((s) => (
@@ -355,7 +358,7 @@ export function Ideas() {
               <a href={s.url} target="_blank" rel="noopener noreferrer">
                 <span>
                   <b>{s.name}</b>
-                  <small>{s.kind}</small>
+                  <small>{kindLabel(s.kind)}</small>
                 </span>
                 <ExternalLink size={16} />
               </a>
@@ -363,11 +366,11 @@ export function Ideas() {
           ))}
         </ul>
         <p className="recipe-note">
-          For information only. Always consult a healthcare provider for personalized nutrition advice.
+          {t("For information only. Always consult a healthcare provider for personalized nutrition advice.")}
         </p>
       </section>
 
-      {open && <Recipe item={open} onClose={() => setOpen(null)} />}
+      {open && <Recipe item={open} onClose={() => setOpenId(null)} />}
     </div>
   );
 }

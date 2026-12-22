@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import { ltr, t } from "../i18n";
 import { scaleBy } from "../lib/history";
 import type { Macros } from "../types";
 
@@ -23,8 +24,8 @@ export function QuickRow({
   const [mult, setMult] = useState(1);
   const kcal = Math.max(1, scaleBy(item.calories, mult));
   // "last today" would repeat "Logged today", so the hint keeps just the count.
-  const detail = already ? item.meta?.replace(/ · last .*$/, "") : item.meta;
-  const hint = [already ? "Logged today" : null, detail].filter(Boolean).join(" · ");
+  const detail = already ? item.meta?.replace(/ · (last|آخرها) .*$/, "") : item.meta;
+  const hint = [already ? t("Logged today") : null, detail].filter(Boolean).join(" · ");
 
   return (
     <div className="qa-item">
@@ -33,7 +34,7 @@ export function QuickRow({
           type="button"
           className="qa-main qa-tap"
           aria-expanded={open}
-          aria-label={`${item.name}: change serving size`}
+          aria-label={t("{name}: change serving size", { name: item.name })}
           onClick={() => setOpen((o) => !o)}
         >
           <b>{item.name}</b>
@@ -41,17 +42,17 @@ export function QuickRow({
         </button>
         <div className="qa-kcal">
           <b>{kcal}</b>
-          <small>kcal</small>
+          <small>{t("kcal")}</small>
         </div>
-        <button type="button" className="qa-add" aria-label={`Add ${item.name}, ${kcal} calories`} onClick={() => onAdd(mult)}>
-          <Plus size={16} strokeWidth={2.5} /> Add
+        <button type="button" className="qa-add" aria-label={t("Add {name}, {kcal} calories", { name: item.name, kcal })} onClick={() => onAdd(mult)}>
+          <Plus size={16} strokeWidth={2.5} /> {t("Add")}
         </button>
       </div>
       {open && (
-        <div className="qa-chips" role="group" aria-label="Serving size">
+        <div className="qa-chips" role="group" aria-label={t("Serving size")}>
           {SERVINGS.map((m) => (
             <button key={m} type="button" className={`tag-btn${m === mult ? " on" : ""}`} onClick={() => setMult(m)}>
-              {servingLabel(m)} · {Math.max(1, scaleBy(item.calories, m))}
+              {ltr(servingLabel(m))} · {Math.max(1, scaleBy(item.calories, m))}
             </button>
           ))}
         </div>
@@ -81,10 +82,10 @@ export function PickRow({
         </button>
         <div className="qa-kcal">
           <b>{kcal}</b>
-          <small>kcal</small>
+          <small>{t("kcal")}</small>
         </div>
-        <button type="button" className="qa-add" aria-label={`Add ${name}`} onClick={onPick}>
-          <Plus size={16} strokeWidth={2.5} /> Add
+        <button type="button" className="qa-add" aria-label={t("Add {name}", { name })} onClick={onPick}>
+          <Plus size={16} strokeWidth={2.5} /> {t("Add")}
         </button>
       </div>
     </div>

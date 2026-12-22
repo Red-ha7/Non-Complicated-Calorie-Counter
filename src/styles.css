@@ -420,7 +420,7 @@ select.input {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%232a1a12' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 16px center;
-  padding-right: 44px;
+  padding-inline-end: 44px;
 }
 textarea.input {
   height: 88px;
@@ -434,7 +434,7 @@ textarea.input {
 }
 .pw button {
   position: absolute;
-  right: 6px;
+  inset-inline-end: 6px;
   top: 50%;
   transform: translateY(-50%);
   width: 44px;
@@ -533,7 +533,7 @@ textarea.input {
   margin: var(--s-6) 0 var(--s-8);
 }
 .auth .card {
-  text-align: left;
+  text-align: start;
   padding: var(--s-8) var(--s-6) var(--s-6);
   border-radius: 34px;
 }
@@ -966,7 +966,7 @@ textarea.input {
   gap: var(--s-2);
 }
 .days-on {
-  text-align: right;
+  text-align: end;
 }
 .days-on .n {
   font-family: var(--font-display);
@@ -1380,7 +1380,7 @@ textarea.input {
   color: var(--on-accent);
 }
 .idea {
-  text-align: left;
+  text-align: start;
   width: 100%;
   padding: var(--s-5);
   display: block;
@@ -1462,7 +1462,7 @@ textarea.input {
   height: 4px;
   border-radius: 50%;
   background: var(--cocoa-500);
-  margin-right: 4px;
+  margin-inline-end: 4px;
 }
 .tags {
   display: flex;
@@ -1494,14 +1494,14 @@ textarea.input {
 }
 .search svg {
   position: absolute;
-  left: 20px;
+  inset-inline-start: 20px;
   top: 50%;
   transform: translateY(-50%);
   color: var(--text-muted);
 }
 .search .input {
   height: 58px;
-  padding-left: 54px;
+  padding-inline-start: 54px;
   background: var(--surface);
   font-size: var(--fs-lg);
 }
@@ -1552,7 +1552,7 @@ textarea.input {
   font-family: var(--font-display);
   font-size: var(--fs-lg);
   font-weight: 700;
-  text-align: left;
+  text-align: start;
   padding: var(--s-2) 0;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -1776,7 +1776,7 @@ textarea.input {
   margin-top: var(--s-4);
 }
 .list-pick button {
-  text-align: left;
+  text-align: start;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1859,7 +1859,7 @@ textarea.input {
   background: var(--surface);
   border: var(--bw) solid var(--border-strong);
   box-shadow: var(--edge);
-  text-align: left;
+  text-align: start;
   font-size: var(--fs-lg);
   transition:
     transform var(--t-fast) var(--ease),
@@ -1896,6 +1896,8 @@ textarea.input {
   border-radius: var(--r-pill);
   font-size: var(--fs-md);
   font-weight: 600;
+  width: max-content; /* without this, left: 50% squeezes it into half the screen */
+  text-align: center;
   max-width: calc(100% - 32px);
   box-shadow: var(--float);
   animation: drop 0.28s var(--ease);
@@ -2117,7 +2119,7 @@ a.btn {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  margin-right: 6px;
+  margin-inline-end: 6px;
   background: currentColor;
 }
 .legend .p {
@@ -2345,7 +2347,7 @@ a.btn {
   border-radius: var(--r-pill);
   border: var(--bw) solid var(--border-strong);
   background: var(--surface);
-  text-align: left;
+  text-align: start;
   transition: border-color var(--t-fast), box-shadow var(--t-fast);
 }
 .dp-field:hover {
@@ -2660,7 +2662,7 @@ a.btn {
   white-space: nowrap;
 }
 .qa-kcal {
-  text-align: right;
+  text-align: end;
   line-height: 1.1;
 }
 .qa-kcal b {
@@ -2737,11 +2739,11 @@ a.btn {
 .search.search-add .input {
   height: 52px;
   font-size: var(--fs-md);
-  padding-right: 48px;
+  padding-inline-end: 48px;
 }
 .search-clear {
   position: absolute;
-  right: 8px;
+  inset-inline-end: 8px;
   top: 50%;
   transform: translateY(-50%);
   width: 36px;
@@ -2804,7 +2806,7 @@ a.btn {
   background: var(--accent-soft);
 }
 .ai-actions .mini-primary {
-  margin-left: auto;
+  margin-inline-start: auto;
   flex: none;
   height: 40px;
   width: auto;
@@ -2871,7 +2873,7 @@ a.btn {
   color: var(--text-muted);
   font-weight: 600;
   font-size: var(--fs-md);
-  text-align: left;
+  text-align: start;
 }
 .qa-link span {
   flex: 1;
@@ -2947,11 +2949,11 @@ a.btn {
 
 /* One smart bar */
 .search.search-add .input {
-  padding-right: 92px;
+  padding-inline-end: 92px;
 }
 .bar-icons {
   position: absolute;
-  right: 6px;
+  inset-inline-end: 6px;
   top: 50%;
   transform: translateY(-50%);
   display: flex;
@@ -2966,7 +2968,7 @@ a.btn {
 }
 .search-add > .bar-btn {
   position: absolute;
-  right: 6px;
+  inset-inline-end: 6px;
   top: 50%;
   transform: translateY(-50%);
 }
@@ -2980,7 +2982,7 @@ a.btn {
   color: inherit;
 }
 .qa-tap {
-  text-align: left;
+  text-align: start;
   background: none;
   border: 0;
   padding: 0;
@@ -3002,7 +3004,7 @@ a.btn {
   width: 100%;
   margin-top: var(--s-3);
   padding: var(--s-3) var(--s-4);
-  text-align: left;
+  text-align: start;
   border-radius: var(--r-lg);
   background: var(--surface-sunken);
 }
@@ -3076,19 +3078,6 @@ a.btn {
 .qa-list.compact .qa-row {
   min-height: 52px;
 }
-.more-btn {
-  display: block;
-  margin: var(--s-3) auto 0;
-  padding: var(--s-2) var(--s-4);
-  border-radius: var(--r-pill);
-  color: var(--text-muted);
-  font-weight: 700;
-  font-size: var(--fs-sm);
-  background: var(--surface-sunken);
-}
-.more-btn:hover {
-  color: var(--text);
-}
 .qa-list.compact .qa-row {
   min-height: 46px;
   padding: 2px 0;
@@ -3098,4 +3087,87 @@ a.btn {
 }
 .search-results {
   padding-bottom: var(--s-3);
+}
+
+/* ───────── Language switch ───────── */
+.lang-switch {
+  display: inline-flex;
+  align-self: center;
+  gap: var(--s-1);
+  padding: var(--s-1);
+  border: var(--bw) solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+}
+.lang-switch button {
+  min-width: 84px;
+  height: 36px;
+  padding: 0 var(--s-3);
+  border-radius: var(--r-pill);
+  font-weight: 700;
+  font-size: var(--fs-sm);
+  color: var(--text-muted);
+}
+.lang-switch button[aria-pressed="true"] {
+  background: var(--cocoa-900);
+  color: var(--oat-50);
+}
+.auth .lang-switch {
+  margin-bottom: var(--s-4);
+}
+.settings-group .lang-switch {
+  align-self: flex-start;
+}
+
+/* ───────── Arabic (right to left) ───────── */
+:root[lang="ar"] {
+  --font-display: "Cairo", "Bricolage Grotesque", system-ui, sans-serif;
+  --font-body: "Cairo", "Figtree", system-ui, sans-serif;
+}
+/* Spacing out letters breaks the joins between Arabic letters. */
+[dir="rtl"] * {
+  letter-spacing: 0 !important;
+}
+/* Arrows that mean "back" and "next" point the other way. */
+[dir="rtl"] :is(.lucide-arrow-left, .lucide-arrow-right, .lucide-chevron-left, .lucide-chevron-right) {
+  transform: scaleX(-1);
+}
+/* Time runs right to left, matching the dates under the chart. */
+[dir="rtl"] .chart {
+  transform: scaleX(-1);
+}
+[dir="rtl"] select.input {
+  background-position: left 16px center;
+}
+[dir="rtl"] .dp-selects select {
+  background-position: left 10px center;
+  padding: 0 var(--s-3) 0 26px;
+}
+[dir="rtl"] input[type="email"],
+[dir="rtl"] input[type="email"]::placeholder {
+  text-align: right;
+}
+/* Arabic month names are longer: let the chosen date take a second line, and keep figures on one. */
+[dir="rtl"] .dp-text b {
+  white-space: normal;
+}
+.stat .v {
+  white-space: nowrap;
+  font-size: min(6.2vw, 1.75rem);
+}
+
+/* A name reads in its own language's direction (so "…" cuts the end of it), aligned with the page. */
+.qa-main b,
+.snack-row .name {
+  unicode-bidi: plaintext;
+  text-align: left;
+}
+[dir="rtl"] .qa-main b,
+[dir="rtl"] .snack-row .name {
+  text-align: right;
+}
+[dir="rtl"] .dp-selects select {
+  font-size: var(--fs-sm);
+  padding-right: var(--s-1);
+  padding-left: 28px;
 }

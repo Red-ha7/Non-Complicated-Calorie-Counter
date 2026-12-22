@@ -5,20 +5,28 @@ import { activityOptions, appetiteOptions, paceOptions, workoutOptions } from ".
 import { recalculatedGoal, useStore } from "../store";
 import { addDays, fmtLong } from "../lib/dates";
 import type { Profile } from "../types";
+import { count, ltr, t, tx } from "../i18n";
+import { numeric } from "../i18n/text";
+import { LanguageSwitch } from "./LanguageSwitch";
+
+type NumKey = "age" | "heightCm" | "sleepHrs" | "weightKg" | "goalKg";
 
 function Select({
   value,
   options,
   onChange,
+  label = tx,
 }: {
   value: string;
   options: string[];
   onChange: (v: string) => void;
+  /** How an option is worded on screen; the stored value stays the same. */
+  label?: (v: string) => string;
 }) {
   return (
     <select className="input box" value={value} onChange={(e) => onChange(e.target.value)}>
       {options.map((o) => (
-        <option key={o}>{o}</option>
+        <option key={o} value={o}>{label(o)}</option>
       ))}
     </select>
   );
@@ -28,8 +36,13 @@ export function Settings({ onBack }: { onBack: () => void }) {
   const { profile, setProfile, showToast, signOut, deleteAccount, guest } = useStore();
   const [draft, setDraft] = useState<Profile>(profile);
   const set = <K extends keyof Profile>(k: K, v: Profile[K]) => setDraft((d) => ({ ...d, [k]: v }));
-  const setNum = (k: "age" | "heightCm" | "sleepHrs" | "weightKg" | "goalKg", raw: string) =>
-    set(k, parseFloat(raw.replace(/[^\d.]/g, "")) || 0);
+  // What is in the number boxes, so a half-typed "62." isn't rewritten to "62".
+  const [typed, setTyped] = useState<Partial<Record<NumKey, string>>>({});
+  const setNum = (k: NumKey, raw: string) => {
+    const text = numeric(raw);
+    setTyped((prev) => ({ ...prev, [k]: text }));
+    set(k, parseFloat(text) || 0);
+  };
 
   const goal = recalculatedGoal(draft.pace);
   const pace = paceOptions.find((p) => p.label === draft.pace)?.kgPerWeek ?? 0.5;
@@ -49,20 +62,20 @@ export function Settings({ onBack }: { onBack: () => void }) {
       draft.weightKg >= 25 && draft.weightKg <= 250 &&
       toGain > 0;
     if (!ok) {
-      showToast("Check your age, height, sleep and weights. Goal weight must be above current.");
+      showToast(t("Check your age, height, sleep and weights. Goal weight must be above current."));
       return;
     }
     setSaving(true);
     const saved = await setProfile({ ...draft, name: draft.name.trim() || profile.name, savedGoal: goal });
     setSaving(false);
-    if (saved) showToast("Saved. Your Today goal is now " + goal + " cal");
+    if (saved) showToast(t("Saved. Your Today goal is now {cal}", { cal: count("cal", goal) }));
   };
 
-  const numField = (k: "age" | "heightCm" | "sleepHrs" | "weightKg" | "goalKg") => (
+  const numField = (k: NumKey) => (
     <input
       className="input box"
       inputMode="decimal"
-      value={draft[k] === 0 ? "" : String(draft[k])}
+      value={typed[k] ?? (draft[k] === 0 ? "" : String(draft[k]))}
       onChange={(e) => setNum(k, e.target.value)}
     />
   );
@@ -74,25 +87,30 @@ export function Settings({ onBack }: { onBack: () => void }) {
           className="icon-btn soft"
           style={{ position: "absolute", left: 0, top: 4 }}
           onClick={onBack}
-          aria-label="Back"
+          aria-label={t("Back")}
         >
           <ArrowLeft size={20} />
         </button>
         <div style={{ textAlign: "center" }}>
           <p className="eyebrow" style={{ fontSize: 11 }}>
-            Yours to shape
+            {t("Yours to shape")}
           </p>
           <h1 className="h2" style={{ fontSize: 28, marginTop: 4 }}>
-            Settings
+            {t("Settings")}
           </h1>
         </div>
       </header>
 
       <section className="settings-group">
-        <h2>Identity</h2>
+        <h2>{t("Language")}</h2>
+        <LanguageSwitch />
+      </section>
+
+      <section className="settings-group">
+        <h2>{t("Identity")}</h2>
         <div className="card pad form-grid" style={{ padding: 24, borderRadius: 28 }}>
           <div className="full">
-            <Field label="Name">
+            <Field label={t("Name")}>
               <input
                 className="input box"
                 maxLength={40}
@@ -101,70 +119,68 @@ export function Settings({ onBack }: { onBack: () => void }) {
               />
             </Field>
           </div>
-          <Field label="Age">{numField("age")}</Field>
-          <Field label="Sex">
+          <Field label={t("Age")}>{numField("age")}</Field>
+          <Field label={t("Sex")}>
             <Select value={draft.sex} options={["Male", "Female"]} onChange={(v) => set("sex", v as Profile["sex"])} />
           </Field>
         </div>
       </section>
 
       <section className="settings-group">
-        <h2>Body</h2>
+        <h2>{t("Body")}</h2>
         <div className="card pad form-grid" style={{ padding: 24, borderRadius: 28 }}>
-          <Field label="Height (cm)">{numField("heightCm")}</Field>
-          <Field label="Sleep (hrs)">{numField("sleepHrs")}</Field>
-          <Field label="Current weight (kg)">{numField("weightKg")}</Field>
-          <Field label="Goal weight (kg)">{numField("goalKg")}</Field>
+          <Field label={t("Height (cm)")}>{numField("heightCm")}</Field>
+          <Field label={t("Sleep (hrs)")}>{numField("sleepHrs")}</Field>
+          <Field label={t("Current weight (kg)")}>{numField("weightKg")}</Field>
+          <Field label={t("Goal weight (kg)")}>{numField("goalKg")}</Field>
         </div>
       </section>
 
       <section className="settings-group">
-        <h2>Lifestyle</h2>
+        <h2>{t("Lifestyle")}</h2>
         <div className="card pad stack gap-16" style={{ padding: 24, borderRadius: 28 }}>
-          <Field label="Activity level">
+          <Field label={t("Activity level")}>
             <Select value={draft.activity} options={activityOptions} onChange={(v) => set("activity", v)} />
           </Field>
-          <Field label="Gain pace">
+          <Field label={t("Gain pace")}>
             <Select
               value={draft.pace}
               options={paceOptions.map((p) => p.label)}
               onChange={(v) => set("pace", v)}
             />
           </Field>
-          <Field label="Workouts per week">
-            <Select value={draft.workouts} options={workoutOptions} onChange={(v) => set("workouts", v)} />
+          <Field label={t("Workouts per week")}>
+            <Select value={draft.workouts} options={workoutOptions} label={ltr} onChange={(v) => set("workouts", v)} />
           </Field>
-          <Field label="Appetite">
+          <Field label={t("Appetite")}>
             <Select value={draft.appetite} options={appetiteOptions} onChange={(v) => set("appetite", v)} />
           </Field>
         </div>
       </section>
 
       <section className="settings-group">
-        <h2>Daily Snack Goal</h2>
+        <h2>{t("Daily Snack Goal")}</h2>
         <div className="card goal-card" style={{ borderRadius: 28 }}>
-          <div className="label">Recalculated snack goal</div>
+          <div className="label">{t("Recalculated snack goal")}</div>
           <div className="num">{goal}</div>
           <div className="label" style={{ letterSpacing: "0.22em" }}>
-            Extra cal from snacks
+            {t("Extra cal from snacks")}
           </div>
           <p>
-            On top of your normal meals. NC3 tracks snacks only.
-            {target && <> Goal reached around {fmtLong(target)}.</>}
+            {t("On top of your normal meals. NC3 tracks snacks only.")}
+            {target && <> {t("Goal reached around {date}.", { date: fmtLong(target) })}</>}
           </p>
-          <p>Saving updates the goal shown on your Today ring.</p>
+          <p>{t("Saving updates the goal shown on your Today ring.")}</p>
         </div>
       </section>
 
       <p className="note" style={{ margin: 0, padding: 0, textAlign: "center" }}>
-        Privacy: your snacks and profile are stored in your account and visible only to you. AI estimates send the
-        text or photo you give them to Google&rsquo;s Gemini AI (free-tier data may be used by Google to improve its
-        products), and product searches go to Open Food Facts. Vercel Analytics counts visits without cookies. Nothing is sold or used for ads.
+        {t("privacy")}
       </p>
 
       {guest && (
         <p className="note" style={{ margin: 0, padding: 0, textAlign: "center" }}>
-          You&rsquo;re trying the app as a guest. Nothing is saved.
+          {t("You’re trying the app as a guest. Nothing is saved.")}
         </p>
       )}
 
@@ -173,36 +189,36 @@ export function Settings({ onBack }: { onBack: () => void }) {
         style={{ height: 56 }}
         onClick={() => void signOut()}
       >
-        <LogOut size={20} /> {guest ? "Sign up or sign in" : "Sign out"}
+        <LogOut size={20} /> {guest ? t("Sign up or sign in") : t("Sign out")}
       </button>
 
       {!guest && !confirmDelete && (
         <button className="danger" onClick={() => setConfirmDelete(true)}>
-          Delete account
+          {t("Delete account")}
         </button>
       )}
       {!guest && confirmDelete && (
         <div role="alert">
-          <p>Delete your account and all your data? This can&rsquo;t be undone.</p>
+          <p>{t("Delete your account and all your data? This can’t be undone.")}</p>
           <button
             className="danger"
             onClick={() => {
               setConfirmDelete(false);
-              showToast("Deleting your account…");
+              showToast(t("Deleting your account…"));
               void deleteAccount();
             }}
           >
-            Yes, delete everything
+            {t("Yes, delete everything")}
           </button>
           <button className="link" onClick={() => setConfirmDelete(false)}>
-            Keep my account
+            {t("Keep my account")}
           </button>
         </div>
       )}
 
       <div className="save-bar">
         <button className="btn primary" style={{ height: 60 }} disabled={saving} onClick={save}>
-          <Save size={20} /> {saving ? "Saving…" : "Save changes"}
+          <Save size={20} /> {saving ? t("Saving…") : t("Save changes")}
         </button>
       </div>
     </div>

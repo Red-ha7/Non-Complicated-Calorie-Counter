@@ -1,10 +1,10 @@
-import { ideas } from "../data";
-import type { Macros } from "../types";
+import { localizedIdeas } from "../i18n/ideas";
+import type { Idea, Macros } from "../types";
 import { norm } from "./history";
 
 export type Suggestion = Macros & { key: string; name: string; calories: number; parts: string[] };
 
-const singles: Suggestion[] = ideas.map((i) => ({
+const toSuggestion = (i: Idea): Suggestion => ({
   key: i.id,
   name: i.name,
   calories: i.calories,
@@ -12,25 +12,30 @@ const singles: Suggestion[] = ideas.map((i) => ({
   carbs: i.carbs,
   fat: i.fat,
   parts: [i.id],
-}));
+});
 
-// Pairs only from light snacks, so a combination is something a person would really eat together.
-const pairs: Suggestion[] = [];
-const light = ideas.filter((i) => i.calories <= 250);
-for (let a = 0; a < light.length; a++) {
-  for (let b = a + 1; b < light.length; b++) {
-    const x = light[a];
-    const y = light[b];
-    pairs.push({
-      key: `${x.id}+${y.id}`,
-      name: `${x.name} + ${y.name}`,
-      calories: x.calories + y.calories,
-      protein: x.protein + y.protein,
-      carbs: x.carbs + y.carbs,
-      fat: x.fat + y.fat,
-      parts: [x.id, y.id],
-    });
+/** Single ideas, plus pairs of light ones so a combination is something a person would really eat together. */
+function candidates() {
+  const ideas = localizedIdeas();
+  const singles = ideas.map(toSuggestion);
+  const pairs: Suggestion[] = [];
+  const light = ideas.filter((i) => i.calories <= 250);
+  for (let a = 0; a < light.length; a++) {
+    for (let b = a + 1; b < light.length; b++) {
+      const x = light[a];
+      const y = light[b];
+      pairs.push({
+        key: `${x.id}+${y.id}`,
+        name: `${x.name} + ${y.name}`,
+        calories: x.calories + y.calories,
+        protein: x.protein + y.protein,
+        carbs: x.carbs + y.carbs,
+        fat: x.fat + y.fat,
+        parts: [x.id, y.id],
+      });
+    }
   }
+  return { singles, pairs };
 }
 
 // Remembered for this visit so the next time the sheet opens it leads with different ideas.
@@ -52,6 +57,7 @@ export function suggestSnacks(
   round: number,
 ): Suggestion[] {
   const cap = remaining > 0 ? remaining : Infinity;
+  const { singles, pairs } = candidates();
   let pool = [...singles, ...(remaining >= 300 ? pairs : [])].filter((s) => s.calories <= cap);
   if (!pool.length) pool = [...singles].sort((a, b) => a.calories - b.calories).slice(0, 9); // goal reached: lightest options
 
@@ -74,8 +80,8 @@ export function suggestSnacks(
 
 /** Easy, well-rated ideas to show someone with no history yet. */
 export const popularStarters = (): Suggestion[] =>
-  ideas
+  localizedIdeas()
     .filter((i) => i.ease === "Very Easy")
     .sort((a, b) => b.taste - a.taste)
     .slice(0, 3)
-    .map((i) => ({ key: i.id, name: i.name, calories: i.calories, protein: i.protein, carbs: i.carbs, fat: i.fat, parts: [i.id] }));
+    .map(toSuggestion);

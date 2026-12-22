@@ -6,9 +6,11 @@ import { fetchInsights, type Insights as InsightsData } from "../lib/api";
 import { ChartArt } from "./Art";
 import { GuestLock } from "./GuestLock";
 import { dayKey, fmtWeekdayShort, fromKey } from "../lib/dates";
+import { count, getLang, ltr, t } from "../i18n";
 
 const RANGES = [7, 30, 90] as const;
 const nf = new Intl.NumberFormat("en-US");
+const cal = (n: number) => count("cal", n, nf.format(n));
 
 // Last result per user and range. Opening the tab shows this straight away and refreshes it in the
 // background, so the screen never waits on the network round trip to the database.
@@ -24,7 +26,7 @@ export function prefetchInsights(userId: string | null) {
 
 export function Insights() {
   const { guest } = useStore();
-  return guest ? <GuestLock what="Insights" /> : <InsightsView />;
+  return guest ? <GuestLock what="insights" /> : <InsightsView />;
 }
 
 function InsightsView() {
@@ -51,7 +53,7 @@ function InsightsView() {
         // With cached numbers on screen, a failed refresh is not worth interrupting the person.
         if (cached) return;
         setFailed(true);
-        showToast("Couldn't load your insights. Try again.");
+        showToast(t("Couldn't load your insights. Try again."));
       });
     return () => {
       cancelled = true;
@@ -69,19 +71,20 @@ function InsightsView() {
   const history = (data?.history ?? []).map((h) => ({ d: fromKey(h.day), cal: h.calories }));
 
   const message = failed
-    ? "We couldn't load your numbers. Switch tabs to try again."
+    ? t("We couldn't load your numbers. Switch tabs to try again.")
     : weekLogged === 0
-      ? "Log a few snacks this week to see your pace."
-      : `You average ${nf.format(Math.round(surplus / weekLogged))} cal on days you log — ${Math.round(
-          (surplus / weekLogged / goal) * 100,
-        )}% of your daily goal.`;
+      ? t("Log a few snacks this week to see your pace.")
+      : t("You average {cal} on days you log — {pct}% of your daily goal.", {
+          cal: cal(Math.round(surplus / weekLogged)),
+          pct: Math.round((surplus / weekLogged / goal) * 100),
+        });
 
   return (
     <div className="stack gap-20 fade-in" style={{ opacity: loading ? 0.5 : 1, transition: "opacity 0.2s" }} aria-busy={loading}>
       <header>
-        <p className="eyebrow">Your rhythm</p>
+        <p className="eyebrow">{t("Your rhythm")}</p>
         <h1 className="h1 title-icon" style={{ marginTop: 10 }}>
-          <History size={36} strokeWidth={2} /> Insights
+          <History size={36} strokeWidth={2} /> {t("Insights")}
         </h1>
       </header>
 
@@ -89,35 +92,35 @@ function InsightsView() {
         <div className="week-top">
           <div>
             <div className="eyebrow" style={{ fontSize: 13 }}>
-              <CalendarDays size={16} /> This week
+              <CalendarDays size={16} /> {t("This week")}
             </div>
             <div className="range">
-              Sun <ArrowRight size={24} /> today
+              {t("Sun")} <ArrowRight size={24} /> {t("today")}
             </div>
           </div>
           <div className="days-on">
-            <div className="n">
+            <div className="n" dir="ltr">
               {daysOnGoal}
               <i>/7</i>
             </div>
-            <div className="label">Days on goal</div>
+            <div className="label">{t("Days on goal")}</div>
           </div>
         </div>
 
         <div className="week-stats">
           <div>
-            <div className="label">Total surplus</div>
+            <div className="label">{t("Total surplus")}</div>
             <div className="v">
-              +{nf.format(surplus)} <small>/ {nf.format(weekGoal)} cal</small>
+              {ltr(`+${nf.format(surplus)}`)} <small>/ {nf.format(weekGoal)} {t("cal")}</small>
             </div>
             <div className="progress">
               <i style={{ width: `${Math.min(surplus / weekGoal, 1) * 100}%` }} />
             </div>
           </div>
           <div>
-            <div className="label">Est. weight gained</div>
+            <div className="label">{t("Est. weight gained")}</div>
             <div className="v">
-              +{gained.toFixed(2)} <small>kg</small>
+              {ltr(`+${gained.toFixed(2)}`)} <small>{t("kg")}</small>
             </div>
           </div>
         </div>
@@ -125,13 +128,13 @@ function InsightsView() {
 
       <section className="note-card">
         <div className="label">
-          <Sparkles size={20} /> Right now
+          <Sparkles size={20} /> {t("Right now")}
         </div>
         <p>{message}</p>
       </section>
 
       <h2 className="h2" style={{ marginTop: 12 }}>
-        Snack history
+        {t("Snack history")}
       </h2>
       <div className="seg" role="tablist">
         {RANGES.map((r) => (
@@ -142,7 +145,7 @@ function InsightsView() {
             className={range === r ? "on" : ""}
             onClick={() => setRange(r)}
           >
-            {r} Days
+            {getLang() === "ar" ? count("day", r) : t("{n} Days", { n: r })}
           </button>
         ))}
       </div>
@@ -152,23 +155,22 @@ function InsightsView() {
           <div className="art disc">
             <ChartArt />
           </div>
-          <h3>No snacks logged.</h3>
-          <p>Log a snack to start building your history.</p>
+          <h3>{t("No snacks logged.")}</h3>
+          <p>{t("Log a snack to start building your history.")}</p>
         </div>
       ) : (
         <>
           <p className="sub" style={{ margin: 0 }}>
-            {history.length} {history.length === 1 ? "day" : "days"} logged · avg{" "}
-            {nf.format(avg)} cal
+            {t("{days} logged · avg {cal}", { days: count("day", history.length), cal: cal(avg) })}
           </p>
           <div className="stack" style={{ gap: 12 }}>
-            {history.map(({ d, cal }) => (
+            {history.map(({ d, cal: eaten }) => (
               <div className="hist-row" key={dayKey(d)}>
                 <span className="d">{fmtWeekdayShort(d)}</span>
-                <span className="kcal">{nf.format(cal)} cal</span>
-                <span className="s">{cal >= goal ? "Goal hit" : `${goal - cal} cal short`}</span>
+                <span className="kcal">{cal(eaten)}</span>
+                <span className="s">{eaten >= goal ? t("Goal hit") : t("{cal} short", { cal: cal(goal - eaten) })}</span>
                 <div className="bar">
-                  <i className={cal >= goal ? "hit" : ""} style={{ width: `${Math.min(cal / goal, 1) * 100}%` }} />
+                  <i className={eaten >= goal ? "hit" : ""} style={{ width: `${Math.min(eaten / goal, 1) * 100}%` }} />
                 </div>
               </div>
             ))}

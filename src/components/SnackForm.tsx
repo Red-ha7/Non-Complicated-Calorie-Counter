@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Field } from "./ui";
 import type { Macros } from "../types";
+import { t } from "../i18n";
+import { numeric } from "../i18n/text";
 
 export type SnackDraft = Macros & { name: string; calories: number };
 
@@ -50,53 +52,53 @@ export function SnackForm({
 
   return (
     <form className="stack gap-16" onSubmit={submit}>
-      <Field label="Snack name">
+      <Field label={t("Snack name")}>
         <input
           className="input"
           maxLength={80}
-          placeholder="e.g. Peanut butter toast"
+          placeholder={t("e.g. Peanut butter toast")}
           value={name}
           onChange={(e) => setName(e.target.value)}
           autoFocus={!initial?.name}
         />
       </Field>
-      <Field label="Calories">
+      <Field label={t("Calories")}>
         <input
           className="input"
           inputMode="numeric"
-          placeholder="kcal"
+          placeholder={t("kcal")}
           value={cal}
-          onChange={(e) => setCal(e.target.value.replace(/[^\d.]/g, ""))}
+          onChange={(e) => setCal(numeric(e.target.value))}
         />
       </Field>
       <div className="macro-inputs">
-        <Field label="Protein (g)">
+        <Field label={t("Protein (g)")}>
           <input
             className="input"
             inputMode="numeric"
             placeholder="0"
             value={p}
-            onChange={(e) => setP(e.target.value.replace(/[^\d.]/g, ""))}
+            onChange={(e) => setP(numeric(e.target.value))}
             style={{ padding: "0 14px" }}
           />
         </Field>
-        <Field label="Carbs (g)">
+        <Field label={t("Carbs (g)")}>
           <input
             className="input"
             inputMode="numeric"
             placeholder="0"
             value={c}
-            onChange={(e) => setC(e.target.value.replace(/[^\d.]/g, ""))}
+            onChange={(e) => setC(numeric(e.target.value))}
             style={{ padding: "0 14px" }}
           />
         </Field>
-        <Field label="Fats (g)">
+        <Field label={t("Fats (g)")}>
           <input
             className="input"
             inputMode="numeric"
             placeholder="0"
             value={f}
-            onChange={(e) => setF(e.target.value.replace(/[^\d.]/g, ""))}
+            onChange={(e) => setF(numeric(e.target.value))}
             style={{ padding: "0 14px" }}
           />
         </Field>
@@ -109,7 +111,7 @@ export function SnackForm({
             onChange={(e) => setSave(e.target.checked)}
             style={{ width: 22, height: 22, accentColor: "var(--paprika-600)" }}
           />
-          Also save to my library
+          {t("Also save to my library")}
         </label>
       )}
       <button className="btn primary" disabled={!valid} style={{ marginTop: 4 }}>

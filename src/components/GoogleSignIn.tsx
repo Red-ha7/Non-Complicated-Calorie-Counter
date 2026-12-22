@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase } from "../lib/supabase";
+import { t, useLang } from "../i18n";
 
 // Public by design: the browser sends it to Google on every sign-in.
 const CLIENT_ID = "244100030494-91q6tb77a6mkpflamscnm87942do3u5k.apps.googleusercontent.com";
@@ -16,8 +17,16 @@ declare global {
 }
 
 let loading: Promise<GoogleId> | null = null;
+let loadedLang = "";
 
-function loadGoogle(): Promise<GoogleId> {
+/** Google's script picks its button language when it loads, so a change of language loads it again. */
+function loadGoogle(lang: string): Promise<GoogleId> {
+  if (loading && loadedLang !== lang) {
+    loading = null;
+    document.querySelector(`script[src^="${SCRIPT}"]`)?.remove();
+    delete window.google;
+  }
+  loadedLang = lang;
   loading ??= new Promise<GoogleId>((resolve, reject) => {
     const script = document.createElement("script");
     const fail = () => {
@@ -25,7 +34,7 @@ function loadGoogle(): Promise<GoogleId> {
       script.remove();
       reject(new Error("Google script unavailable"));
     };
-    script.src = SCRIPT;
+    script.src = `${SCRIPT}?hl=${lang}`;
     script.async = true;
     script.onload = () => (window.google ? resolve(window.google.accounts.id) : fail());
     script.onerror = fail;
@@ -49,13 +58,14 @@ async function makeNonce() {
 export function GoogleSignIn({ onError, fallback }: { onError: (message: string) => void; fallback: ReactNode }) {
   const box = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);
+  const lang = useLang();
   const report = useRef(onError);
   report.current = onError;
 
   useEffect(() => {
     let alive = true;
     (async () => {
-      const [google, nonce] = await Promise.all([loadGoogle(), makeNonce()]);
+      const [google, nonce] = await Promise.all([loadGoogle(lang), makeNonce()]);
       const parent = box.current;
       if (!alive || !parent) return;
       google.initialize({
@@ -67,7 +77,7 @@ export function GoogleSignIn({ onError, fallback }: { onError: (message: string)
             token: credential,
             nonce: nonce.raw,
           });
-          if (error) report.current("Google sign-in didn't work. Please try again.");
+          if (error) report.current(t("Google sign-in didn't work. Please try again."));
         },
       });
       parent.replaceChildren();
@@ -77,13 +87,14 @@ export function GoogleSignIn({ onError, fallback }: { onError: (message: string)
         shape: "pill",
         text: "continue_with",
         logo_alignment: "center",
+        locale: lang,
         width: Math.min(parent.clientWidth, 400), // Google's maximum
       });
     })().catch(() => alive && setFailed(true));
     return () => {
       alive = false;
     };
-  }, []);
+  }, [lang]);
 
   if (failed) return <>{fallback}</>;
   // colorScheme stops the browser painting a white box behind Google's iframe in dark mode.

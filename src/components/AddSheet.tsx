@@ -14,7 +14,6 @@ import { Scanner } from "./Scanner";
 import { GuestLock } from "./GuestLock";
 import { PickRow, QuickRow, SERVINGS, servingLabel, type RowItem } from "./QuickAdd";
 import { SnackForm, type SnackDraft } from "./SnackForm";
-import { ideas } from "../data";
 import { useStore } from "../store";
 import {
   estimateSnack,
@@ -31,10 +30,15 @@ import { dayKey } from "../lib/dates";
 import { buildQuickItems, norm, quickMeta, scaleBy } from "../lib/history";
 import { popularStarters } from "../lib/suggest";
 import type { Snack, SnackSource } from "../types";
+import { ltr, t, useLang } from "../i18n";
+import { foodSearchTerm } from "../i18n/foods";
+import { ideas, localizedIdeas } from "../i18n/ideas";
+import { basisLabel, portionLabel } from "../i18n/labels";
+import { foldArabic, latinDigits, numeric } from "../i18n/text";
 
 type Step = "home" | "manual" | "barcode" | "food";
 
-const reason = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong.");
+const reason = (e: unknown) => (e instanceof Error ? e.message : t("Something went wrong."));
 const clampKcal = (n: number) => Math.min(5000, Math.max(1, Math.round(n)));
 const COLLAPSED = 4;
 const EXPANDED = 30;
@@ -64,6 +68,7 @@ export function AddSheet({
   onClose: () => void;
 }) {
   const { logSnack, saveLibrarySnack, library, snacks, showToast, guest } = useStore();
+  const lang = useLang();
   const [step, setStep] = useState<Step>("home");
   const [photo, setPhoto] = useState<string | null>(null);
   const [draft, setDraft] = useState<Partial<SnackDraft> | undefined>();
@@ -85,14 +90,13 @@ export function AddSheet({
   const [history, setHistory] = useState<Snack[]>([]);
   const [historyBusy, setHistoryBusy] = useState(!guest);
   const [showAll, setShowAll] = useState(false);
-  const [moreResults, setMoreResults] = useState(false);
   const photoInput = useRef<HTMLInputElement>(null);
   const logged = useRef(false); // stops a double tap from logging the same snack twice
 
   const searching = query.trim().length > 0;
   // "250", "250 kcal" or "250 cal granola bar" means "just log these calories".
   const numberEntry = useMemo(() => {
-    const m = query.trim().match(/^(\d{1,4})\s*(kcal|cal|calories)?\s*(.*)$/i);
+    const m = latinDigits(query.trim()).match(/^(\d{1,4})\s*(kcal|cal|calories|سعرة|سعره|سعرات|كالوري)?\s*(.*)$/i);
     if (!m) return null;
     const kcal = parseInt(m[1], 10);
     if (kcal < 1 || kcal > 5000 || (!m[2] && m[3])) return null;
@@ -178,7 +182,7 @@ export function AddSheet({
       prefill(await estimateSnack({ image, description: query.trim() || undefined }), "photo");
     } catch (e) {
       setSource("manual");
-      showToast(`${reason(e)} You can enter it yourself.`);
+      showToast(t("{error} You can enter it yourself.", { error: reason(e) }));
     } finally {
       setEstimating(false);
     }
@@ -211,17 +215,22 @@ export function AddSheet({
   };
 
   // ───────── search ─────────
-  const words = norm(query).split(" ").filter(Boolean);
+  const fold = (s: string) => foldArabic(norm(s));
+  const words = fold(query).split(" ").filter(Boolean);
   const matches = (name: string) => {
-    const n = norm(name);
+    const n = fold(name);
     return words.every((w) => n.includes(w));
   };
+  // The food database is in English, so an Arabic search is translated first.
+  const foodTerm = foodSearchTerm(query.trim());
+  const foodWords = norm(foodTerm).split(" ").filter(Boolean);
   const localResults = useMemo<RowItem[]>(() => {
     if (!words.length) return [];
     const mine = quickItems.filter((i) => matches(i.name)).slice(0, 6).map(toRow);
     const seen = new Set(mine.map((m) => norm(m.name)));
-    const fromIdeas: RowItem[] = ideas
-      .filter((i) => matches(i.name) && !seen.has(norm(i.name)))
+    const fromIdeas: RowItem[] = localizedIdeas()
+      // Either language finds an idea, whichever one is on screen.
+      .filter((i, n) => (matches(i.name) || matches(ideas[n].name)) && !seen.has(norm(i.name)))
       .slice(0, 4)
       .map((i) => ({
         key: i.id,
@@ -230,16 +239,16 @@ export function AddSheet({
         protein: i.protein,
         carbs: i.carbs,
         fat: i.fat,
-        meta: "Snack idea",
+        meta: t("Snack idea"),
       }));
     return [...mine, ...fromIdeas];
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, quickItems]);
+  }, [query, quickItems, lang]);
 
   // Food database, as the person types (debounced).
   useEffect(() => {
-    const term = query.trim();
-    if (guest || term.length < 2 || /^\d+$/.test(term)) {
+    const term = foodTerm;
+    if (guest || term.length < 2 || /^\d+$/.test(latinDigits(term))) {
       setFoods([]);
       setFoodsBusy(false);
       return;
@@ -256,12 +265,12 @@ export function AddSheet({
       cancelled = true;
       window.clearTimeout(t);
     };
-  }, [query, guest]);
+  }, [foodTerm, guest]);
 
   // Brand and packaged-product search (Open Food Facts). Skipped for long descriptions, which go to AI.
   useEffect(() => {
     const term = query.trim();
-    if (guest || term.length < 3 || /^\d+/.test(term) || term.split(/\s+/).length > 4) {
+    if (guest || term.length < 3 || /^\d+/.test(latinDigits(term)) || term.split(/\s+/).length > 4) {
       setProducts([]);
       setProductsBusy(false);
       return;
@@ -283,28 +292,25 @@ export function AddSheet({
   // The database search is fuzzy (it forgives typos), so keep only rows that really contain what was typed.
   const relevantFoods = foods.filter((f) => {
     const n = norm(f.name);
-    return words.some((w) => n.includes(w.length > 4 ? w.slice(0, -1) : w));
+    return foodWords.some((w) => n.includes(w.length > 4 ? w.slice(0, -1) : w));
   });
   const busy = foodsBusy || productsBusy;
   const hasResults = localResults.length + products.length + relevantFoods.length > 0;
 
-  // Keep the list short: your own foods first, then the best database matches, then brands to fill the
-  // rest. Anything beyond five sits behind "Show more", so the list doesn't jump around while typing.
-  const typed = norm(query);
-  const orderedFoods = [...relevantFoods].sort(
-    (x, y) => Number(norm(y.name).startsWith(typed)) - Number(norm(x.name).startsWith(typed)),
-  );
-  const LIMIT = 5;
-  const shownLocal = moreResults ? localResults : localResults.slice(0, 2);
-  const shownFoods = moreResults ? orderedFoods : orderedFoods.slice(0, Math.max(0, LIMIT - shownLocal.length));
-  const shownProducts = moreResults
-    ? products
-    : products.slice(0, Math.max(0, LIMIT - shownLocal.length - shownFoods.length));
-  const hiddenCount =
-    localResults.length + orderedFoods.length + products.length -
-    (shownLocal.length + shownFoods.length + shownProducts.length);
-
-  useEffect(() => setMoreResults(false), [query]);
+  // Just two choices: your own foods and ideas first, then database names that start with what was typed,
+  // then brands, then looser database matches. Everything else is what "Estimate with AI" is for.
+  const typed = norm(foodTerm);
+  const startsWithTyped = (f: FoodRow) => norm(f.name).startsWith(typed);
+  const LIMIT = 2;
+  const shownLocal = localResults.slice(0, LIMIT);
+  const strongFoods = relevantFoods.filter(startsWithTyped).slice(0, LIMIT - shownLocal.length);
+  const shownProducts = products.slice(0, LIMIT - shownLocal.length - strongFoods.length);
+  const shownFoods = [
+    ...strongFoods,
+    ...relevantFoods
+      .filter((f) => !startsWithTyped(f))
+      .slice(0, LIMIT - shownLocal.length - strongFoods.length - shownProducts.length),
+  ];
 
   const choosePortion = (gr: number) => {
     setUnit(gr);
@@ -325,30 +331,29 @@ export function AddSheet({
   const g = Math.max(0, Math.min(5000, parseFloat(grams) || 0));
   const per = (v: number | null | undefined) => Math.round(((v ?? 0) * g) / 100);
 
-  const aiFirst = words.length >= 3;
   const aiRow =
-    !numberEntry && !guest && query.trim().length >= 3 && (aiFirst || (!hasResults && !busy)) ? (
+    !numberEntry && !guest && query.trim().length >= 2 ? (
       <button type="button" className="ai-row" disabled={estimating} onClick={estimateFromText}>
         <Sparkles size={18} />
         <span>
-          <b>{estimating ? "Estimating…" : "Estimate with AI"}</b>
-          <small>Describe what you ate. You’ll check the numbers before saving.</small>
+          <b>{estimating ? t("Estimating…") : t("Estimate with AI")}</b>
+          <small>{t("Describe what you ate. You’ll check the numbers before saving.")}</small>
         </span>
       </button>
     ) : null;
   const aiSource = source === "photo" || source === "text" || source === "barcode";
   const titles: Record<Step, string> = {
-    food: "How much did you have?",
-    home: "Add to your ritual.",
-    manual: aiSource ? "Check this estimate." : "Add it yourself.",
-    barcode: "Scan a barcode.",
+    food: t("How much did you have?"),
+    home: t("Add to your ritual."),
+    manual: aiSource ? t("Check this estimate.") : t("Add it yourself."),
+    barcode: t("Scan a barcode."),
   };
 
   return (
-    <Sheet eyebrow="Log snack" title={titles[step]} onClose={onClose} floating>
+    <Sheet eyebrow={t("Log snack")} title={titles[step]} onClose={onClose} floating>
       {step !== "home" && (
         <button className="back-link" onClick={step === "food" ? () => setStep("home") : goHome}>
-          <ArrowLeft size={18} /> Back
+          <ArrowLeft size={18} /> {t("Back")}
         </button>
       )}
 
@@ -359,23 +364,23 @@ export function AddSheet({
             <Search size={20} />
             <input
               className="input"
-              placeholder="Search, or type calories"
-              aria-label="Search foods, type calories, or describe what you ate"
+              placeholder={t("Search, or type calories")}
+              aria-label={t("Search foods, type calories, or describe what you ate")}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               enterKeyHint="search"
             />
             {searching ? (
-              <button type="button" className="bar-btn" aria-label="Clear" onClick={() => setQuery("")}>
+              <button type="button" className="bar-btn" aria-label={t("Clear")} onClick={() => setQuery("")}>
                 <X size={18} />
               </button>
             ) : (
               !guest && (
                 <div className="bar-icons">
-                  <button type="button" className="bar-btn" aria-label="Estimate from a photo" onClick={() => photoInput.current?.click()}>
+                  <button type="button" className="bar-btn" aria-label={t("Estimate from a photo")} onClick={() => photoInput.current?.click()}>
                     <Camera size={20} />
                   </button>
-                  <button type="button" className="bar-btn" aria-label="Scan a barcode" onClick={() => setStep("barcode")}>
+                  <button type="button" className="bar-btn" aria-label={t("Scan a barcode")} onClick={() => setStep("barcode")}>
                     <ScanBarcode size={20} />
                   </button>
                 </div>
@@ -395,16 +400,14 @@ export function AddSheet({
 
           {searching ? (
             <div className="search-results" aria-live="polite">
-              {aiFirst && aiRow}
-
               {numberEntry ? (
                 <div className="qa-list">
                   <div className="qa-item">
                     <div className="qa-row">
                       <div className="qa-main">
-                        <b>{numberEntry.name || "Snack"}</b>
+                        <b><bdi>{numberEntry.name || t("Snack")}</bdi></b>
                         <small>
-                          Calories only ·{" "}
+                          {t("Calories only")} ·{" "}
                           <button
                             type="button"
                             className="inline-link"
@@ -415,26 +418,26 @@ export function AddSheet({
                               setStep("manual");
                             }}
                           >
-                            add details
+                            {t("add details")}
                           </button>
                         </small>
                       </div>
                       <div className="qa-kcal">
                         <b>{numberEntry.kcal}</b>
-                        <small>kcal</small>
+                        <small>{t("kcal")}</small>
                       </div>
                       <button
                         type="button"
                         className="qa-add"
                         onClick={() =>
                           log(
-                            { name: numberEntry.name || "Snack", calories: numberEntry.kcal, protein: 0, carbs: 0, fat: 0 },
+                            { name: numberEntry.name || t("Snack"), calories: numberEntry.kcal, protein: 0, carbs: 0, fat: 0 },
                             false,
                             "manual",
                           )
                         }
                       >
-                        <Plus size={16} strokeWidth={2.5} /> Add
+                        <Plus size={16} strokeWidth={2.5} /> {t("Add")}
                       </button>
                     </div>
                   </div>
@@ -452,7 +455,7 @@ export function AddSheet({
                           <PickRow
                             key={f.id}
                             name={f.name}
-                            note={`${p.description} · ${Math.round(p.grams)} g${f.review_status === "verified" ? "" : " · estimated"}`}
+                            note={`${portionLabel(p.description)} · ${Math.round(p.grams)} ${t("g")}${f.review_status === "verified" ? "" : ` · ${t("estimated")}`}`}
                             kcal={Math.round(((f.kcal ?? 0) * p.grams) / 100)}
                             onPick={() => chooseFood(f)}
                           />
@@ -462,7 +465,7 @@ export function AddSheet({
                         <PickRow
                           key={p.key}
                           name={p.name}
-                          note={`${p.brand ? `${p.brand} · ` : ""}${p.basis}`}
+                          note={`${p.brand ? `${p.brand} · ` : ""}${basisLabel(p.basis)}`}
                           kcal={p.calories}
                           onPick={() =>
                             prefill(
@@ -481,25 +484,20 @@ export function AddSheet({
                       ))}
                     </div>
                   )}
-                  {hiddenCount > 0 && (
-                    <button type="button" className="more-btn" onClick={() => setMoreResults(true)}>
-                      Show {hiddenCount} more
-                    </button>
-                  )}
-                  {busy && !hasResults && <p className="fine">Searching…</p>}
-                  {guest && query.trim().length >= 2 && <GuestLock what="food and brand search and AI estimates" />}
-                  {!aiFirst && aiRow}
+                  {busy && !hasResults && <p className="fine">{t("Searching…")}</p>}
+                  {guest && query.trim().length >= 2 && <GuestLock what="search" />}
+                  {aiRow}
                 </>
               )}
             </div>
           ) : (
             <>
-              <section aria-label="Your usual snacks">
+              <section aria-label={t("Your usual snacks")}>
                 <div className="sec-head">
-                  <h2>Your usual snacks</h2>
+                  <h2>{t("Your usual snacks")}</h2>
                   {quickItems.length > COLLAPSED && (
                     <button type="button" className="link" onClick={() => setShowAll((x) => !x)}>
-                      {showAll ? "Show less" : `See all (${Math.min(quickItems.length, EXPANDED)})`}
+                      {showAll ? t("Show less") : t("See all ({n})", { n: Math.min(quickItems.length, EXPANDED) })}
                     </button>
                   )}
                 </div>
@@ -511,17 +509,17 @@ export function AddSheet({
                   </div>
                 ) : historyBusy ? (
                   <p className="qa-empty" role="status">
-                    Loading your usual snacks…
+                    {t("Loading your usual snacks…")}
                   </p>
                 ) : (
                   <div className="qa-empty">
                     <p>
-                      <b>Nothing here yet.</b> The snacks you log most will appear here for one-tap adding. To start, try
-                      one of these.
+                      <b>{t("Nothing here yet.")}</b>{" "}
+                      {t("The snacks you log most will appear here for one-tap adding. To start, try one of these.")}
                     </p>
                     <div className="qa-list">
                       {popularStarters().map((s) => (
-                        <QuickRow key={s.key} item={{ ...s, meta: "Popular starter" }} onAdd={(m) => addRow({ ...s }, m)} />
+                        <QuickRow key={s.key} item={{ ...s, meta: t("Popular starter") }} onAdd={(m) => addRow({ ...s }, m)} />
                       ))}
                     </div>
                   </div>
@@ -535,28 +533,28 @@ export function AddSheet({
 
       {step === "manual" && (
         <>
-          {photo && <img className="photo-preview" src={photo} alt="Your snack" />}
+          {photo && <img className="photo-preview" src={photo} alt={t("Your snack")} />}
           {estimating ? (
             <p className="sub" role="status" style={{ marginTop: 0 }}>
-              Estimating from your photo…
+              {t("Estimating from your photo…")}
             </p>
           ) : (
             <>
               {aiSource && (
                 <div className="ai-note" role="note">
-                  <b>{source === "barcode" ? "From the product database." : "AI estimate."}</b>{" "}
+                  <b>{source === "barcode" ? t("From the product database.") : t("AI estimate.")}</b>{" "}
                   {source === "barcode"
-                    ? "Check the serving size on the pack, then adjust if you had more or less."
+                    ? t("Check the serving size on the pack, then adjust if you had more or less.")
                     : source === "photo"
-                      ? "Portions are hard to judge from a photo, so please check the numbers."
-                      : "Check the numbers and portions before you save."}
-                  {source !== "barcode" && " What you typed or photographed is sent to Google\u2019s Gemini AI to work this out."}
-                  {basis && <span className="basis">{basis}</span>}
+                      ? t("Portions are hard to judge from a photo, so please check the numbers.")
+                      : t("Check the numbers and portions before you save.")}
+                  {source !== "barcode" && ` ${t("What you typed or photographed is sent to Google’s Gemini AI to work this out.")}`}
+                  {basis && <span className="basis">{basisLabel(basis)}</span>}
                 </div>
               )}
               {aiSource && (
-                <div className="serving-row" role="group" aria-label="Servings">
-                  <span className="label">Servings</span>
+                <div className="serving-row" role="group" aria-label={t("Servings")}>
+                  <span className="label">{t("Servings")}</span>
                   <div className="pills flat">
                     {SERVINGS.map((m) => (
                       <button
@@ -565,7 +563,7 @@ export function AddSheet({
                         className={`tag-btn${m === mult ? " on" : ""}`}
                         onClick={() => setMult(m)}
                       >
-                        {servingLabel(m)}
+                        {ltr(servingLabel(m))}
                       </button>
                     ))}
                   </div>
@@ -574,7 +572,7 @@ export function AddSheet({
               <SnackForm
                 key={`${draft?.name ?? "blank"}|${mult}`}
                 initial={draft && scaledDraft(draft, mult)}
-                submitLabel={aiSource ? "Save estimate" : "Log snack"}
+                submitLabel={aiSource ? t("Save estimate") : t("Log snack")}
                 offerSave
                 onSubmit={(s, save) => log(s, save)}
               />
@@ -601,20 +599,20 @@ export function AddSheet({
             }}
           />
           <p className="sub" style={{ marginTop: 0 }}>
-            Or type the number printed under the barcode.
+            {t("Or type the number printed under the barcode.")}
           </p>
-          <Field label="Barcode">
+          <Field label={t("Barcode")}>
             <input
               className="input"
               inputMode="numeric"
-              placeholder="e.g. 5000159407236"
+              placeholder={t("e.g. 5000159407236")}
               value={barcode}
-              onChange={(e) => setBarcode(e.target.value.replace(/\D/g, "").slice(0, 14))}
+              onChange={(e) => setBarcode(latinDigits(e.target.value).replace(/\D/g, "").slice(0, 14))}
               autoFocus
             />
           </Field>
           <button className="btn primary" disabled={barcode.length < 8 || estimating}>
-            {estimating ? "Looking up…" : "Look up"}
+            {estimating ? t("Looking up…") : t("Look up")}
           </button>
         </form>
       )}
@@ -622,8 +620,8 @@ export function AddSheet({
       {step === "food" && picked && (
         <>
           <p className="sub" style={{ marginTop: 0 }}>
-            <b>{picked.name}</b>
-            {picked.review_status !== "verified" && " (estimated values, not yet verified)"}
+            <b><bdi>{picked.name}</bdi></b>
+            {picked.review_status !== "verified" && ` ${t("(estimated values, not yet verified)")}`}
           </p>
           <div className="pills flat" style={{ margin: "12px 0" }}>
             {[...picked.portions.slice(0, 6), { description: "100 g", grams: 100 }].map((p) => (
@@ -633,29 +631,29 @@ export function AddSheet({
                 className={`tag-btn${unit === p.grams ? " on" : ""}`}
                 onClick={() => choosePortion(p.grams)}
               >
-                {p.description} · {Math.round(p.grams)} g
+                {p.description === "100 g" ? t("100 g") : `${portionLabel(p.description)} · ${Math.round(p.grams)} ${t("g")}`}
               </button>
             ))}
           </div>
           <div className="food-amount">
-            <Field label="Quantity">
+            <Field label={t("Quantity")}>
               <div className="stepper">
-                <button type="button" aria-label="Less" disabled={qty <= 1} onClick={() => changeQty(qty - 1)}>
+                <button type="button" aria-label={t("Less")} disabled={qty <= 1} onClick={() => changeQty(qty - 1)}>
                   <Minus size={18} />
                 </button>
                 <b>{qty}</b>
-                <button type="button" aria-label="More" onClick={() => changeQty(qty + 1)}>
+                <button type="button" aria-label={t("More")} onClick={() => changeQty(qty + 1)}>
                   <Plus size={18} />
                 </button>
               </div>
             </Field>
-            <Field label="Total grams">
+            <Field label={t("Total grams")}>
               <input
                 className="input"
                 inputMode="decimal"
                 value={grams}
                 onChange={(e) => {
-                  const v = e.target.value.replace(/[^\d.]/g, "");
+                  const v = numeric(e.target.value);
                   setGrams(v);
                   setUnit(parseFloat(v) || 0);
                   setQty(1);
@@ -666,20 +664,20 @@ export function AddSheet({
           </div>
           <div className="detail-macros" style={{ marginTop: 16 }}>
             <div>
-              <span className="label">Kcal</span>
+              <span className="label">{t("Kcal")}</span>
               <b>{per(picked.kcal)}</b>
             </div>
             <div>
-              <span className="label">Protein</span>
-              <b>{per(picked.protein_g)}g</b>
+              <span className="label">{t("Protein")}</span>
+              <b>{per(picked.protein_g)} {t("g")}</b>
             </div>
             <div>
-              <span className="label">Carbs</span>
-              <b>{per(picked.carbs_g)}g</b>
+              <span className="label">{t("Carbs")}</span>
+              <b>{per(picked.carbs_g)} {t("g")}</b>
             </div>
             <div>
-              <span className="label">Fats</span>
-              <b>{per(picked.fat_g)}g</b>
+              <span className="label">{t("Fats")}</span>
+              <b>{per(picked.fat_g)} {t("g")}</b>
             </div>
           </div>
           <button
@@ -689,7 +687,7 @@ export function AddSheet({
             onClick={() =>
               log(
                 {
-                  name: `${picked.name} (${Math.round(g)} g)`,
+                  name: `${picked.name} (${Math.round(g)} ${t("g")})`,
                   calories: clampKcal(per(picked.kcal)),
                   protein: per(picked.protein_g),
                   carbs: per(picked.carbs_g),
@@ -700,7 +698,7 @@ export function AddSheet({
               )
             }
           >
-            Log this
+            {t("Log this")}
           </button>
         </>
       )}

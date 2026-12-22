@@ -1,4 +1,5 @@
 import type { LibrarySnack, Macros, Snack } from "../types";
+import { count, t } from "../i18n";
 
 /** One snack the person tends to eat, with the serving they usually pick. */
 export type QuickItem = Macros & {
@@ -84,16 +85,16 @@ export function buildQuickItems(history: Row[], library: LibrarySnack[], now = D
 export function relativeDay(ms: number, now = new Date()): string {
   const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((startOf(now) - startOf(new Date(ms))) / DAY);
-  if (days <= 0) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 14) return `${days} days ago`;
-  return `${Math.round(days / 7)} weeks ago`;
+  if (days <= 0) return t("today");
+  if (days === 1) return t("yesterday");
+  if (days < 14) return count("daysAgo", days);
+  return count("weeksAgo", Math.round(days / 7));
 }
 
 /** Small line under a snack name: how often and when it was last logged. */
 export function quickMeta(item: QuickItem): string {
-  if (!item.count) return "Saved";
-  return `${item.count}× · last ${relativeDay(item.lastAt)}`;
+  if (!item.count) return t("Saved");
+  return t("{n}× · last {when}", { n: item.count, when: relativeDay(item.lastAt) });
 }
 
 /** Scales a number by a serving multiplier. */
