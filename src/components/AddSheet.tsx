@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
+  BookHeart,
   Camera,
   Minus,
   Plus,
@@ -27,7 +28,7 @@ import {
   type ProductHit,
 } from "../lib/api";
 import { dayKey } from "../lib/dates";
-import { buildQuickItems, norm, quickMeta, scaleBy } from "../lib/history";
+import { buildQuickItems, norm, quickMeta, scaleBy, USUAL_MIN } from "../lib/history";
 import { popularStarters } from "../lib/suggest";
 import type { Snack, SnackSource } from "../types";
 import { ltr, t, useLang } from "../i18n";
@@ -63,9 +64,11 @@ const naturalPortion = (f: FoodRow) =>
 export function AddSheet({
   day,
   onClose,
+  onOpenLibrary,
 }: {
   day: Date;
   onClose: () => void;
+  onOpenLibrary: () => void;
 }) {
   const { logSnack, saveLibrarySnack, library, snacks, showToast, guest } = useStore();
   const lang = useLang();
@@ -145,7 +148,9 @@ export function AddSheet({
   }, [snacks, day]);
 
   const toRow = (i: (typeof quickItems)[number]): RowItem => ({ ...i, meta: quickMeta(i) });
-  const visible = quickItems.slice(0, showAll ? EXPANDED : COLLAPSED);
+  // Once is not a habit. Search still finds everything; only this list is filtered.
+  const usual = quickItems.filter((i) => i.weekCount >= USUAL_MIN);
+  const visible = usual.slice(0, showAll ? EXPANDED : COLLAPSED);
 
   const addRow = (item: RowItem, m: number, from: SnackSource = "manual") =>
     log(
@@ -495,9 +500,9 @@ export function AddSheet({
               <section aria-label={t("Your usual snacks")}>
                 <div className="sec-head">
                   <h2>{t("Your usual snacks")}</h2>
-                  {quickItems.length > COLLAPSED && (
+                  {usual.length > COLLAPSED && (
                     <button type="button" className="link" onClick={() => setShowAll((x) => !x)}>
-                      {showAll ? t("Show less") : t("See all ({n})", { n: Math.min(quickItems.length, EXPANDED) })}
+                      {showAll ? t("Show less") : t("See all ({n})", { n: Math.min(usual.length, EXPANDED) })}
                     </button>
                   )}
                 </div>
@@ -515,7 +520,7 @@ export function AddSheet({
                   <div className="qa-empty">
                     <p>
                       <b>{t("Nothing here yet.")}</b>{" "}
-                      {t("The snacks you log most will appear here for one-tap adding. To start, try one of these.")}
+                      {t("Snacks you log twice in a week will appear here for one-tap adding. To start, try one of these.")}
                     </p>
                     <div className="qa-list">
                       {popularStarters().map((s) => (
@@ -526,6 +531,10 @@ export function AddSheet({
                 )}
               </section>
 
+              {/* Deliberately quiet: there when wanted, not another button competing for attention. */}
+              <button type="button" className="saved-link" onClick={onOpenLibrary}>
+                <BookHeart size={16} /> {t("Saved snacks")}
+              </button>
             </>
           )}
         </div>

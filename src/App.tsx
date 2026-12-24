@@ -17,6 +17,7 @@ import { t, useLang } from "./i18n";
 function Shell() {
   const [tab, setTab] = useState<Tab>("today");
   const [overlay, setOverlay] = useState<Overlay>(null);
+  const [libraryDay, setLibraryDay] = useState<Date>(); // the day saved snacks get added to
   const { userId, guest } = useStore();
 
   // Load the Insights numbers in the background so that tab opens instantly.
@@ -31,16 +32,24 @@ function Shell() {
 
   const goTab = (t: Tab) => {
     setOverlay(null);
+    setLibraryDay(undefined);
     setTab(t);
   };
 
   let screen;
-  if (overlay === "library") screen = <Library onBack={() => setOverlay(null)} />;
+  if (overlay === "library") screen = <Library day={libraryDay} onBack={() => setOverlay(null)} />;
   else if (overlay === "settings")
     screen = <Settings onBack={() => setOverlay(null)} />;
   else if (tab === "today")
     screen = (
-      <Today onOpenLibrary={() => setOverlay("library")} onOpenSettings={() => setOverlay("settings")} />
+      <Today
+        startDay={libraryDay}
+        onOpenLibrary={(day) => {
+          setLibraryDay(day);
+          setOverlay("library");
+        }}
+        onOpenSettings={() => setOverlay("settings")}
+      />
     );
   else if (tab === "insights") screen = <Insights />;
   else if (tab === "weight") screen = <Weight />;

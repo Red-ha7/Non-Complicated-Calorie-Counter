@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  BookHeart,
   ChevronLeft,
   ChevronRight,
   Flame,
@@ -69,13 +68,16 @@ function Ring({ eaten, goal }: { eaten: number; goal: number }) {
 export function Today({
   onOpenLibrary,
   onOpenSettings,
+  startDay,
 }: {
-  onOpenLibrary: () => void;
+  onOpenLibrary: (day: Date) => void;
   onOpenSettings: () => void;
+  /** The day to show first, so coming back from saved snacks keeps your place. */
+  startDay?: Date;
 }) {
   const { profile, snacks, removeSnack, streak, loadDay, dayStatus, guest } = useStore();
   const [today, setToday] = useState(() => startOfDay(new Date()));
-  const [day, setDay] = useState(today);
+  const [day, setDay] = useState(startDay ?? today);
   const [adding, setAdding] = useState(false);
 
   // A tab left open past midnight moves on to the new day.
@@ -134,9 +136,6 @@ export function Today({
           <div className="streak" title={t("Day streak")}>
             <Flame size={18} /> {streak}
           </div>
-          <button className="icon-btn" onClick={onOpenLibrary} aria-label={t("Snack library")}>
-            <BookHeart size={20} />
-          </button>
           <button className="icon-btn" onClick={onOpenSettings} aria-label={t("Settings")}>
             <SettingsIcon size={20} />
           </button>
@@ -242,6 +241,7 @@ export function Today({
         <AddSheet
           day={day}
           onClose={() => setAdding(false)}
+          onOpenLibrary={() => onOpenLibrary(day)}
         />
       )}
     </div>

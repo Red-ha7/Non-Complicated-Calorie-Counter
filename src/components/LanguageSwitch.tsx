@@ -9,7 +9,7 @@ const LANGS: { id: Lang; name: string }[] = [
 export function LanguageSwitch() {
   const lang = useLang();
   return (
-    <div className="lang-switch" role="group" aria-label={t("Language")}>
+    <div className="lang-switch" dir="ltr" role="group" aria-label={t("Language")}>
       {LANGS.map((l) => (
         <button key={l.id} type="button" lang={l.id} aria-pressed={lang === l.id} onClick={() => setLang(l.id)}>
           {l.name}

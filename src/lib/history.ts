@@ -8,6 +8,8 @@ export type QuickItem = Macros & {
   calories: number;
   /** Times logged (0 for a saved snack that has never been logged) */
   count: number;
+  /** Times logged in the last 7 days, today included */
+  weekCount: number;
   /** When it was last logged, in ms (0 if never) */
   lastAt: number;
 };
@@ -15,6 +17,9 @@ export type QuickItem = Macros & {
 type Row = Pick<Snack, "name" | "calories" | "protein" | "carbs" | "fat" | "at">;
 
 const DAY = 86_400_000;
+
+/** A food is "usual" once it has been eaten this many times within the last 7 days. */
+export const USUAL_MIN = 2;
 
 export const norm = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ");
 
@@ -28,14 +33,17 @@ const score = (count: number, lastAt: number, now: number) =>
  */
 export function buildQuickItems(history: Row[], library: LibrarySnack[], now = Date.now()): QuickItem[] {
   type Variant = Macros & { calories: number; count: number; lastAt: number };
-  const groups = new Map<string, { name: string; count: number; lastAt: number; variants: Map<number, Variant> }>();
+  const today = new Date(now);
+  const weekStart = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 6).getTime();
+  const groups = new Map<string, { name: string; count: number; weekCount: number; lastAt: number; variants: Map<number, Variant> }>();
 
   for (const s of history) {
     const key = norm(s.name);
     if (!key) continue;
     const at = Date.parse(s.at) || 0;
-    const g = groups.get(key) ?? { name: s.name.trim(), count: 0, lastAt: 0, variants: new Map<number, Variant>() };
+    const g = groups.get(key) ?? { name: s.name.trim(), count: 0, weekCount: 0, lastAt: 0, variants: new Map<number, Variant>() };
     g.count += 1;
+    if (at >= weekStart) g.weekCount += 1;
     if (at >= g.lastAt) {
       g.lastAt = at;
       g.name = s.name.trim();
@@ -65,6 +73,7 @@ export function buildQuickItems(history: Row[], library: LibrarySnack[], now = D
         carbs: best.carbs,
         fat: best.fat,
         count: g.count,
+        weekCount: g.weekCount,
         lastAt: g.lastAt,
       };
     })
@@ -76,7 +85,7 @@ export function buildQuickItems(history: Row[], library: LibrarySnack[], now = D
     const key = norm(l.name);
     if (seen.has(key)) continue;
     seen.add(key);
-    saved.push({ key, name: l.name, calories: l.calories, protein: l.protein, carbs: l.carbs, fat: l.fat, count: 0, lastAt: 0 });
+    saved.push({ key, name: l.name, calories: l.calories, protein: l.protein, carbs: l.carbs, fat: l.fat, count: 0, weekCount: 0, lastAt: 0 });
   }
   return [...ranked, ...saved];
 }

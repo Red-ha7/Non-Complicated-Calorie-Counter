@@ -2610,6 +2610,25 @@ a.btn {
   font-weight: 700;
   font-size: var(--fs-sm);
 }
+.saved-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  align-self: center;
+  min-height: 44px;
+  padding: 0 var(--s-3);
+  border: 0;
+  background: none;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.saved-link:hover {
+  color: var(--eyebrow);
+}
 .add-home .link.small {
   margin-top: var(--s-2);
   color: var(--text-muted);
@@ -3107,6 +3126,13 @@ a.btn {
   font-weight: 700;
   font-size: var(--fs-sm);
   color: var(--text-muted);
+}
+/* Each name keeps its own language's font, whichever language the app is in. */
+.lang-switch button[lang="en"] {
+  font-family: "Figtree", system-ui, sans-serif;
+}
+.lang-switch button[lang="ar"] {
+  font-family: "Cairo", system-ui, sans-serif;
 }
 .lang-switch button[aria-pressed="true"] {
   background: var(--cocoa-900);

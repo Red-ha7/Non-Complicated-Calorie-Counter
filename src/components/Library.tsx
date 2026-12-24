@@ -6,7 +6,7 @@ import { useStore } from "../store";
 import type { LibrarySnack } from "../types";
 import { t } from "../i18n";
 
-export function Library({ onBack }: { onBack: () => void }) {
+export function Library({ day, onBack }: { day?: Date; onBack: () => void }) {
   const { library, saveLibrarySnack, removeLibrarySnack, logSnack } = useStore();
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<LibrarySnack | "new" | null>(null);
@@ -89,7 +89,7 @@ export function Library({ onBack }: { onBack: () => void }) {
               </button>
               <button
                 className="mini-btn green"
-                onClick={() => logSnack(s, new Date())}
+                onClick={() => logSnack(s, day ?? new Date())}
                 aria-label={t("Log {name}", { name: s.name })}
               >
                 <Plus size={18} />
