@@ -28,6 +28,7 @@ import {
   type ProductHit,
 } from "../lib/api";
 import { dayKey } from "../lib/dates";
+import { isValidBarcode } from "../lib/barcode";
 import { buildQuickItems, norm, quickMeta, scaleBy, USUAL_MIN } from "../lib/history";
 import { popularStarters } from "../lib/suggest";
 import type { Snack, SnackSource } from "../types";
@@ -94,6 +95,9 @@ export function AddSheet({
   const [historyBusy, setHistoryBusy] = useState(!guest);
   const [showAll, setShowAll] = useState(false);
   const photoInput = useRef<HTMLInputElement>(null);
+  const labelInput = useRef<HTMLInputElement>(null);
+  const [missed, setMissed] = useState(false); // a barcode lookup failed, so offer the label instead
+  const [fromLabel, setFromLabel] = useState(false);
   const logged = useRef(false); // stops a double tap from logging the same snack twice
 
   const searching = query.trim().length > 0;
@@ -120,6 +124,8 @@ export function AddSheet({
     setPhoto(null);
     setMult(1);
     setBasis("");
+    setMissed(false);
+    setFromLabel(false);
   };
 
   // ───────── history → "usual snacks" ─────────
@@ -175,16 +181,18 @@ export function AddSheet({
     setStep("manual");
   };
 
-  const onPhoto = async (file?: File) => {
+  const onPhoto = async (file?: File, label = false) => {
     if (!file) return;
+    setFromLabel(label);
     setPhoto(URL.createObjectURL(file));
     setDraft({});
     setSource("photo");
     setStep("manual");
     setEstimating(true);
     try {
-      const image = await prepareImage(file);
-      prefill(await estimateSnack({ image, description: query.trim() || undefined }), "photo");
+      // Small print on a label needs more pixels than a picture of food.
+      const image = await prepareImage(file, label ? 1600 : 1024);
+      prefill(await estimateSnack({ image, label, description: label ? undefined : query.trim() || undefined }), "photo");
     } catch (e) {
       setSource("manual");
       showToast(t("{error} You can enter it yourself.", { error: reason(e) }));
@@ -208,10 +216,13 @@ export function AddSheet({
 
   const lookUp = async (code: string = barcode) => {
     setEstimating(true);
+    setMissed(false);
+    setFromLabel(false);
     try {
       prefill(await lookupBarcode(code), "barcode");
     } catch (e) {
       showToast(reason(e));
+      setMissed(true);
       failedCode.current = code;
       setScanKey((k) => k + 1); // restart the scanner so another code can be tried
     } finally {
@@ -551,8 +562,12 @@ export function AddSheet({
             <>
               {aiSource && (
                 <div className="ai-note" role="note">
-                  <b>{source === "barcode" ? t("From the product database.") : t("AI estimate.")}</b>{" "}
-                  {source === "barcode"
+                  <b>
+                    {source === "barcode" ? t("From the product database.") : fromLabel ? t("Read from the label.") : t("AI estimate.")}
+                  </b>{" "}
+                  {fromLabel
+                    ? t("Check the numbers against the pack, and change the servings if you had more or less.")
+                    : source === "barcode"
                     ? t("Check the serving size on the pack, then adjust if you had more or less.")
                     : source === "photo"
                       ? t("Portions are hard to judge from a photo, so please check the numbers.")
@@ -595,7 +610,9 @@ export function AddSheet({
           className="stack gap-16"
           onSubmit={(e) => {
             e.preventDefault();
-            if (barcode.length >= 8 && !estimating) void lookUp();
+            if (barcode.length < 8 || estimating) return;
+            if (!isValidBarcode(barcode)) return showToast(t("That number doesn’t look right. Check the digits under the barcode."));
+            void lookUp();
           }}
         >
           <Scanner
@@ -623,6 +640,22 @@ export function AddSheet({
           <button className="btn primary" disabled={barcode.length < 8 || estimating}>
             {estimating ? t("Looking up…") : t("Look up")}
           </button>
+          {missed && !estimating && (
+            <button type="button" className="btn outline" onClick={() => labelInput.current?.click()}>
+              <Camera size={20} /> {t("Photograph the nutrition label")}
+            </button>
+          )}
+          <input
+            ref={labelInput}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            hidden
+            onChange={(e) => {
+              void onPhoto(e.target.files?.[0], true);
+              e.target.value = "";
+            }}
+          />
         </form>
       )}
 

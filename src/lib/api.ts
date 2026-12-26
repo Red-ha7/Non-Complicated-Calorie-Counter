@@ -29,6 +29,8 @@ async function call<T>(fn: string, body: Record<string, unknown>): Promise<T> {
 export const estimateSnack = (input: {
   description?: string;
   image?: { media_type: string; data: string };
+  /** The photo is a nutrition label to read, not food to estimate. */
+  label?: boolean;
 }) => call<Estimate>("estimate-snack", { ...input, lang: getLang() });
 
 export const lookupBarcode = (barcode: string) => call<Estimate>("barcode-lookup", { barcode });

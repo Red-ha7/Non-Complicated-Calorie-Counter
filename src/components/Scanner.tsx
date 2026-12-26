@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { BarcodeDetector } from "barcode-detector/ponyfill";
 import { CameraOff } from "lucide-react";
 import "../lib/scannerWasm";
+import { isValidBarcode } from "../lib/barcode";
 import { t, type TKey } from "../i18n";
 
 type Props = {
@@ -51,22 +52,34 @@ export function Scanner({ onDetect, paused = false, skip = "" }: Props) {
       }
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: "environment" } },
+          // Without a size, many phones hand over a soft picture where thin bars blur together.
+          video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } },
           audio: false,
         });
-        if (cancelled) return;
+        if (cancelled) return stream.getTracks().forEach((t) => t.stop());
+        // Keep refocusing where the phone allows it; others ignore this.
+        const track = stream.getVideoTracks()[0];
+        const caps = track.getCapabilities?.() as { focusMode?: string[] } | undefined;
+        if (caps?.focusMode?.includes("continuous")) {
+          await track
+            .applyConstraints({ advanced: [{ focusMode: "continuous" } as MediaTrackConstraintSet] })
+            .catch(() => undefined);
+        }
         const el = video.current!;
         el.srcObject = stream;
         await el.play();
         setReady(true);
 
         const detector = new BarcodeDetector({ formats: [...FORMATS] });
+        let last = ""; // a code must be read the same way twice before it counts
         timer = window.setInterval(async () => {
           if (done.current || pausedRef.current || el.readyState < 2) return;
           try {
             const hits = await detector.detect(el);
-            const code = hits.map((h) => h.rawValue).find((v) => /^\d{8,14}$/.test(v) && v !== skipRef.current);
-            if (code && !done.current) {
+            const code = hits.map((h) => h.rawValue).find((v) => isValidBarcode(v) && v !== skipRef.current);
+            const confirmed = code === last;
+            if (code) last = code;
+            if (code && confirmed && !done.current) {
               done.current = true;
               navigator.vibrate?.(60);
               onDetectRef.current(code);
@@ -74,7 +87,7 @@ export function Scanner({ onDetect, paused = false, skip = "" }: Props) {
           } catch {
             // A single bad frame is fine; keep scanning.
           }
-        }, 250);
+        }, 200);
       } catch (e) {
         if (!cancelled) setError(explain(e));
       }

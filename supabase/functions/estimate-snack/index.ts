@@ -26,6 +26,11 @@ const SYSTEM =
 // The app is also in Arabic. Only the name is shown to the person; lookups stay in English for the database.
 const ARABIC_NAME = " The user reads Arabic: write `name` in Arabic. Keep every `lookup` value in English.";
 
+const READ_LABEL =
+  " The photo is the nutrition facts label of a packaged snack, not a plate of food. Copy the printed values for one " +
+  "serving (or per 100 g if no serving is printed) as a single item; do not estimate from typical values. " +
+  "Convert kJ to kcal if only kJ is printed. If no nutrition label is readable, return 0 calories.";
+
 type Image = { media_type: ImageType; data: string };
 type Raw = { items?: unknown; name?: unknown; calories?: unknown; protein_g?: unknown; carbs_g?: unknown; fat_g?: unknown };
 /** A provider either returns the model's JSON or a user-safe error with an HTTP status. */
@@ -209,7 +214,7 @@ serve(async (req) => {
     return json({ error: "AI estimates are busy today. Try again tomorrow." }, 503, { "Retry-After": "3600" });
   }
 
-  let body: { lang?: unknown; description?: unknown; image?: { media_type?: unknown; data?: unknown } };
+  let body: { label?: unknown; lang?: unknown; description?: unknown; image?: { media_type?: unknown; data?: unknown } };
   try {
     body = await req.json();
   } catch {
@@ -236,7 +241,8 @@ serve(async (req) => {
   const useClaude = !useGemini && !!claudeKey;
   if (!useGemini && !useClaude) return json({ error: "AI estimates aren't set up yet." }, 503);
 
-  const system = body.lang === "ar" ? SYSTEM + ARABIC_NAME : SYSTEM;
+  const isLabel = body.label === true && image !== null;
+  const system = SYSTEM + (isLabel ? READ_LABEL : "") + (body.lang === "ar" ? ARABIC_NAME : "");
   try {
     const result = useGemini
       ? await viaGemini(geminiKey!, description, image, system)
@@ -250,7 +256,8 @@ serve(async (req) => {
     let basis: string | undefined;
     if (Array.isArray(raw.items) && raw.items.length > 0) {
       const items = raw.items as Record<string, unknown>[];
-      const grounded = await Promise.all(items.map((i) => groundItem(i)));
+      // Printed label values are the truth; never replace them with database averages.
+      const grounded = isLabel ? items.map(() => null) : await Promise.all(items.map((i) => groundItem(i)));
       const pick = (k: Macro) => items.reduce((t, i, idx) => t + (grounded[idx]?.[k] ?? clamp(i?.[k], 5000)), 0);
       raw.calories = pick("calories");
       raw.protein_g = pick("protein_g");
